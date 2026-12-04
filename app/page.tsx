@@ -1,40 +1,53 @@
-import { CourseCard } from "@/components/course-card";
-import { Button } from "@/components/ui/button";
+import { PlanRow } from "@/components/plan-row";
+import { SpotCard } from "@/components/spot-card";
+import {
+  currentUser,
+  findSpot,
+  nearestPlan,
+  spotOfDay,
+} from "@/lib/mock-data";
+
 export default function Home() {
+  const planSpot = findSpot(nearestPlan.spotId);
   return (
-    <main className="mx-auto max-w-5xl px-5 py-12">
-      <p className="text-caption font-semibold text-primary">
-        ТЕХНИЧЕСКАЯ ГРАМОТНОСТЬ · СТАРТОВЫЙ ПРОЕКТ
-      </p>
-      <h1 className="mt-5 text-display font-semibold">Мой крутой цифровой продукт</h1>
-      <p className="mt-5 max-w-2xl text-body text-secondary">
-        Проект запущен. Здесь появится ваш продукт: начните с идеи, прочитайте
-        структуру и измените заголовок руками.
-      </p>
-      <section
-        className="mt-10 grid gap-5 sm:grid-cols-2"
-        aria-label="Примеры компонентов"
-      >
-        <CourseCard
-          title="Компонент с props"
-          caption="Найдите title, caption, available и compact в исходнике."
-        />
-        <CourseCard
-          title="Другой вариант"
-          caption="Вариант карточки без доступных мест."
-          available={false}
-          compact
-        />
+    <main className="mx-auto flex min-h-screen max-w-md flex-col gap-8 px-4 py-6">
+      <header className="flex items-center gap-3">
+        <span
+          aria-hidden="true"
+          className="flex size-12 items-center justify-center rounded-full border-2 border-primary bg-surface text-title font-semibold"
+        >
+          {currentUser.name[0]}
+        </span>
+        <div className="flex-1 text-center">
+          <p className="text-title font-semibold">{currentUser.district}</p>
+          <p className="text-caption text-secondary">
+            {currentUser.weekInDistrict}-я неделя в районе
+          </p>
+        </div>
+        <span aria-hidden="true" className="size-12" />
+      </header>
+
+      <h1 className="text-title font-semibold uppercase leading-tight">
+        <span className="block">Привет, {currentUser.name}!</span>{" "}
+        <span className="block">Куда пойдём сегодня?</span>
+      </h1>
+
+      <SpotCard spot={spotOfDay} />
+
+      <section aria-labelledby="nearest-plan" className="flex flex-col gap-3">
+        <h2 id="nearest-plan" className="text-title">
+          Ближайший план:
+        </h2>
+        {planSpot ? (
+          <PlanRow
+            spotName={planSpot.name}
+            startsAt={nearestPlan.startsAt}
+            goingAlone={nearestPlan.goingAlone}
+          />
+        ) : (
+          <p className="text-body text-secondary">Планов пока нет.</p>
+        )}
       </section>
-      <div className="mt-8">
-        <Button asChild>
-          <a href="/api/health">Проверить серверный маршрут</a>
-        </Button>
-      </div>
-      <p className="mt-8 text-caption text-secondary">
-        Для первого запуска база и ключ модели не нужны. PRODUCT.md, CLAUDE.md и
-        DECISIONS.md заполняются на занятиях.
-      </p>
     </main>
   );
 }
