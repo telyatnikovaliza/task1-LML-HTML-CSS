@@ -1,20 +1,13 @@
-// Даты планов всегда показываем по времени района, а не по часовому поясу сервера.
-const TIME_ZONE = "Europe/Moscow";
-
+// Упрощение: день и время через toLocale*, без отдельного форматтера.
 export function formatPlanDay(iso: string): { day: string; time: string } {
   const date = new Date(iso);
-  const day = new Intl.DateTimeFormat("ru-RU", {
-    weekday: "short",
-    timeZone: TIME_ZONE,
-  })
-    .format(date)
+  const day = date
+    .toLocaleDateString("ru-RU", { weekday: "short" })
     .replace(".", "")
     .toUpperCase();
-  const time = new Intl.DateTimeFormat("ru-RU", {
+  const time = date.toLocaleTimeString("ru-RU", {
     hour: "2-digit",
     minute: "2-digit",
-    hour12: false,
-    timeZone: TIME_ZONE,
-  }).format(date);
+  });
   return { day, time };
 }
