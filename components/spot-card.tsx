@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { HeartIcon } from "@/components/icons";
+import { SpotPhoto } from "@/components/spot-photo";
 import { Button } from "@/components/ui/button";
 import type { Spot, SpotArt } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
@@ -22,14 +23,17 @@ export function SpotCard({ spot, label = "Спот дня" }: SpotCardProps) {
     <article
       aria-labelledby={titleId}
       className={cn(
-        "flex min-h-80 flex-col justify-between rounded-container p-4",
-        spotArtClass[spot.art],
+        "relative isolate flex min-h-80 flex-col justify-between overflow-hidden rounded-container p-4",
+        spot.photo ? "text-on-primary" : spotArtClass[spot.art],
       )}
     >
-      <p className="self-start rounded-control bg-canvas px-3 py-1 text-caption">
+      {spot.photo ? (
+        <SpotPhoto photo={spot.photo} priority sizes="(max-width: 448px) 100vw, 448px" />
+      ) : null}
+      <p className="relative self-start rounded-control bg-canvas px-3 py-1 text-caption text-ink">
         {label}
       </p>
-      <div className="flex flex-col gap-3">
+      <div className="relative flex flex-col gap-3">
         <h2
           id={titleId}
           className="font-display text-display uppercase"

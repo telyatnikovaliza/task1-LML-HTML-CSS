@@ -7,6 +7,7 @@ import {
   Skeleton,
 } from "@/components/screen-states";
 import { spotArtClass } from "@/components/spot-card";
+import { SpotPhoto } from "@/components/spot-photo";
 import { Button } from "@/components/ui/button";
 import { findSpot, type Spot } from "@/lib/mock-data";
 import { parseScreenState } from "@/lib/screen-state";
@@ -120,11 +121,14 @@ function SpotHero({ spot }: { spot: Spot }) {
   return (
     <header
       className={cn(
-        "flex min-h-96 flex-col justify-between p-4",
-        spotArtClass[spot.art],
+        "relative isolate flex min-h-96 flex-col justify-between overflow-hidden p-4",
+        spot.photo ? "text-on-primary" : spotArtClass[spot.art],
       )}
     >
-      <div className="flex items-center justify-between">
+      {spot.photo ? (
+        <SpotPhoto photo={spot.photo} priority sizes="(max-width: 448px) 100vw, 448px" />
+      ) : null}
+      <div className="relative flex items-center justify-between text-ink">
         <BackLink />
         <button
           type="button"
@@ -134,8 +138,8 @@ function SpotHero({ spot }: { spot: Spot }) {
           <HeartIcon className="size-5" />
         </button>
       </div>
-      <div className="flex flex-col items-start gap-3">
-        <p className="rounded-control bg-canvas px-3 py-1 text-caption">
+      <div className="relative flex flex-col items-start gap-3">
+        <p className="rounded-control bg-canvas px-3 py-1 text-caption text-ink">
           {spot.category}
         </p>
         <h1 className="font-display text-display uppercase">{spot.name}</h1>

@@ -23,6 +23,12 @@ test("главная показывает приветствие, спот дн�
   await expect(page.getByText("Читальня на Большом")).toBeVisible();
   await expect(page.getByText("ПТ", { exact: true })).toBeVisible();
   await expect(page.getByText("16:00", { exact: true })).toBeVisible();
+  // Фото спота дня загрузилось: у картинки есть реальная ширина.
+  const photo = page.getByRole("img", { name: /сквер шевченко/i });
+  await expect(photo).toBeVisible();
+  await expect
+    .poll(() => photo.evaluate((img) => (img as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
 });
 
 // У Next.js на странице есть свой пустой role="alert" (объявления о переходах),
@@ -40,6 +46,7 @@ test("главная: загрузка, пусто и ошибка", async ({ pa
 test("карточка спота: успех, пусто, загрузка и ошибка", async ({ page }) => {
   await page.goto("/spots/chitalnya-na-bolshom");
   await expect(page.getByRole("heading", { level: 1, name: /читальня на большом/i })).toBeVisible();
+  await expect(page.getByRole("img", { name: /читальня на большом/i })).toBeVisible();
   await expect(page.getByText("«После 19 почти пусто»")).toBeVisible();
   await page.goto("/spots/chitalnya-na-bolshom?state=empty");
   await expect(page.getByText(/отзывов пока нет/i)).toBeVisible();

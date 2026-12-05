@@ -8,12 +8,19 @@ export interface Review {
   text: string;
 }
 
+export interface SpotPhoto {
+  src: string;
+  alt: string;
+}
+
 export interface Spot {
   id: string;
   name: string;
   category: string;
   tags: string[];
   art: SpotArt;
+  // Фото из public/spots. Нет фото — карточка в фирменном градиенте art.
+  photo?: SpotPhoto;
   openUntil: string;
   price: string;
   walkMinutes: number;
@@ -59,6 +66,10 @@ export const spots: Spot[] = [
     category: "сквер",
     tags: ["тихо", "бесплатно", "7 мин", "открыто до 21:00"],
     art: "park",
+    photo: {
+      src: "/spots/skver-shevchenko.jpg",
+      alt: "Сквер Шевченко: деревья и памятник посреди сквера",
+    },
     openUntil: "21:00",
     price: "0 ₽",
     walkMinutes: 7,
@@ -77,6 +88,10 @@ export const spots: Spot[] = [
     category: "рынок",
     tags: ["людно", "до 400 ₽", "5 мин"],
     art: "market",
+    photo: {
+      src: "/spots/rynok-sytninsky.jpg",
+      alt: "Сытнинский рынок: прилавки с овощами под стеклянной крышей",
+    },
     openUntil: "20:00",
     price: "до 400 ₽",
     walkMinutes: 5,
@@ -95,6 +110,10 @@ export const spots: Spot[] = [
     category: "библиотека",
     tags: ["тихо", "розетки", "7 мин"],
     art: "books",
+    photo: {
+      src: "/spots/chitalnya-na-bolshom.jpg",
+      alt: "Читальня на Большом: зал с книжными полками",
+    },
     openUntil: "21:00",
     price: "0 ₽",
     walkMinutes: 7,
