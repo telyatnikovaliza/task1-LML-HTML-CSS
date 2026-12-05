@@ -25,13 +25,15 @@ test("главная показывает приветствие, спот дн�
   await expect(page.getByText("16:00", { exact: true })).toBeVisible();
 });
 
+// У Next.js на странице есть свой пустой role="alert" (объявления о переходах),
+// поэтому ошибку экрана ищем по тексту, а не как единственный alert.
 test("главная: загрузка, пусто и ошибка", async ({ page }) => {
   await page.goto("/?state=loading");
   await expect(page.getByRole("status")).toHaveText("Загружаем район…");
   await page.goto("/?state=empty");
   await expect(page.getByRole("heading", { name: /рядом пока тихо/i })).toBeVisible();
   await page.goto("/?state=error");
-  await expect(page.getByRole("alert")).toContainText("Не получилось загрузить район");
+  await expect(page.getByRole("alert").filter({ hasText: "Не получилось загрузить район" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Повторить" })).toHaveAttribute("href", "/");
 });
 
@@ -44,7 +46,7 @@ test("карточка спота: успех, пусто, загрузка и �
   await page.goto("/spots/chitalnya-na-bolshom?state=loading");
   await expect(page.getByRole("status")).toHaveText("Загружаем спот…");
   await page.goto("/spots/chitalnya-na-bolshom?state=error");
-  await expect(page.getByRole("alert")).toContainText("Не получилось открыть спот");
+  await expect(page.getByRole("alert").filter({ hasText: "Не получилось открыть спот" })).toBeVisible();
 });
 
 test("календарь: успех, пусто, загрузка и ошибка", async ({ page }) => {
@@ -62,7 +64,7 @@ test("календарь: успех, пусто, загрузка и ошибк
   await page.goto("/plans?state=loading");
   await expect(page.getByRole("status")).toHaveText("Загружаем календарь…");
   await page.goto("/plans?state=error");
-  await expect(page.getByRole("alert")).toContainText("Не получилось загрузить планы");
+  await expect(page.getByRole("alert").filter({ hasText: "Не получилось загрузить планы" })).toBeVisible();
 });
 
 test("настроение: по умолчанию тишина, выбор меняет градиент меню", async ({
