@@ -1,27 +1,129 @@
 @import "tailwindcss";
+
+/* Токены Хоуми. Источник — Figma «ПКО_Телятникова»: UI-кит (раздел «05 Градиенты и эффекты»)
+   и переменные экранов «Курсовая_Design frames». Тени в Хоуми не используются. */
 @theme {
- --color-primary: #2b6ca5;
- --color-primary-hover: #86351f;
- --color-on-primary: #ffffff;
- --color-surface: #ffffff;
- --color-canvas: #f7f5f2;
- --color-muted: #eee9e2;
- --color-line: #d8d1c8;
- --color-ink: #25231f;
- --color-secondary: #625b52;
- --color-danger: #a52121;
- --color-success: #276445;
- --radius-control: 0.65rem;
- --radius-card: 1.1rem;
- --text-display: clamp(2rem, 5vw, 3.6rem);
- --text-title: 1.5rem;
- --text-body: 1rem;
- --text-caption: 0.875rem;
- --shadow-card: 0 5px 25px rgb(37 35 31 / 0.05);
+  --color-primary: #111111;
+  --color-primary-hover: #2b2b2b;
+  --color-on-primary: #ffffff;
+  --color-canvas: #ffffff;
+  --color-surface: #f8f8f8;
+  --color-muted: rgb(17 17 17 / 0.2);
+  --color-line: rgb(17 17 17 / 0.2);
+  --color-ink: #111111;
+  --color-secondary: rgb(17 17 17 / 0.8);
+  --color-tertiary: rgb(17 17 17 / 0.5);
+  --color-on-media-secondary: rgb(255 255 255 / 0.8);
+  --color-danger: #fe7879;
+
+  /* Фирменные цвета (Gradient/YellowCoral, CoralBlue, LimeBlue, CoralLime) */
+  --color-brand-yellow: #fbcb4f;
+  --color-brand-coral: #fe8687;
+  --color-brand-blue: #158dc9;
+  --color-brand-lime: #a8c615;
+
+  /* Настроения (Gradient/Mood/*) */
+  --color-mood-quiet-from: #8ec6e2;
+  --color-mood-quiet-mid: #71aea1;
+  --color-mood-quiet-to: #549660;
+  --color-mood-dark-from: #b3a6ba;
+  --color-mood-dark-mid: #8c8095;
+  --color-mood-dark-to: #655a70;
+  --color-mood-open-from: #fcb263;
+  --color-mood-open-to: #fe7879;
+  --color-mood-new-from: #f9d171;
+  --color-mood-new-to: #1bc2cc;
+
+  --radius-card: 1rem;
+  --radius-container: 1.5rem;
+  --radius-control: 999px;
+  --radius-cell: 0.75rem;
+  --radius-badge: 0.875rem;
+  --radius-highlight: 1.25rem;
+
+  --font-sans: Helvetica, Arial, sans-serif;
+  --font-display: var(--font-uncage), Helvetica, Arial, sans-serif;
+
+  --text-display: 2rem;
+  --text-display--line-height: 1;
+  --text-title: 1.5rem;
+  --text-title--line-height: 1;
+  --text-title--letter-spacing: -0.02em;
+  --text-heading: 1.25rem;
+  --text-heading--line-height: 1;
+  --text-heading--letter-spacing: -0.02em;
+  --text-body: 1rem;
+  --text-body--line-height: 1.375;
+  --text-body--letter-spacing: -0.02em;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.43;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1.33;
+  --text-micro: 0.625rem;
+  --text-micro--line-height: 1.4;
 }
-body { margin: 0; background: var(--color-canvas); color: var(--color-ink); font-family: Arial, sans-serif; }
-* { box-sizing: border-box; }
-button, input, select, textarea { font: inherit; }
-input, select, textarea { width:100%; border:1px solid var(--color-line); border-radius:var(--radius-control); padding:0.7rem; background:var(--color-surface); }
-a, button { touch-action: manipulation; }
-label { display:block; }
+
+/* Иллюстрации спотов: колонны из фирменных градиентов, внизу переход в фон под текст. */
+@utility bg-art-books {
+  background:
+    linear-gradient(180deg, transparent 45%, var(--color-surface) 95%),
+    linear-gradient(180deg, var(--color-brand-yellow), var(--color-brand-coral)) 0 0 / 25% 100% no-repeat,
+    linear-gradient(180deg, var(--color-brand-coral), var(--color-brand-blue)) 33.3% 0 / 25% 100% no-repeat,
+    linear-gradient(180deg, var(--color-brand-lime), var(--color-brand-blue)) 66.6% 0 / 25% 100% no-repeat,
+    linear-gradient(180deg, var(--color-brand-coral), var(--color-brand-lime)) 100% 0 / 25% 100% no-repeat;
+}
+@utility bg-art-park {
+  background-image:
+    linear-gradient(180deg, transparent 45%, var(--color-surface) 95%),
+    linear-gradient(135deg, var(--color-brand-lime), var(--color-brand-blue));
+}
+@utility bg-art-market {
+  background-image:
+    linear-gradient(180deg, transparent 45%, var(--color-surface) 95%),
+    linear-gradient(135deg, var(--color-brand-coral), var(--color-brand-lime));
+}
+
+/* Градиенты настроений: радиальные, как в UI-ките. */
+@utility bg-mood-quiet {
+  background-image: radial-gradient(ellipse at center, var(--color-mood-quiet-from) 0%, var(--color-mood-quiet-mid) 50%, var(--color-mood-quiet-to) 100%);
+}
+@utility bg-mood-dark {
+  background-image: radial-gradient(ellipse at center, var(--color-mood-dark-from) 0%, var(--color-mood-dark-mid) 50%, var(--color-mood-dark-to) 100%);
+}
+@utility bg-mood-open {
+  background-image: radial-gradient(ellipse at center, var(--color-mood-open-from) 0%, var(--color-mood-open-to) 100%);
+}
+@utility bg-mood-new {
+  background-image: radial-gradient(ellipse at center, var(--color-mood-new-from) 0%, var(--color-mood-new-to) 100%);
+}
+
+/* Обрезка строки по высоте заглавных, как text-box-trim в Figma: зазор 4 px остаётся 4 px.
+   Где text-box не поддерживается, строка сжимается до кегля и подрезается отступами. */
+@utility text-trim {
+  text-box: trim-both cap alphabetic;
+  @supports not (text-box: trim-both cap alphabetic) {
+    line-height: 1;
+    margin-block: -0.05em -0.23em;
+  }
+}
+
+/* Базовые стили — в слое base, иначе они перебивают классы Tailwind
+   (так у шторки пропадали кружки и сбивались размеры шрифта у кнопок). */
+@layer base {
+  body {
+    margin: 0;
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+  * { box-sizing: border-box; }
+  button, input, select, textarea { font: inherit; }
+  input:not([type="radio"]):not([type="checkbox"]), select, textarea {
+    width: 100%;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
+    padding: 0.7rem;
+    background: var(--color-canvas);
+  }
+  a, button { touch-action: manipulation; }
+}

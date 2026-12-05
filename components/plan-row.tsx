@@ -9,14 +9,14 @@ export interface PlanRowProps {
 export function PlanRow({ spotName, startsAt, goingAlone }: PlanRowProps) {
   const { day, time } = formatPlanDay(startsAt);
   return (
-    <article className="flex items-center gap-3 rounded-card bg-surface p-3 shadow-card">
-      <p className="flex min-w-16 flex-col items-center rounded-control bg-ink px-3 py-2 text-on-primary">
-        <span className="text-title font-semibold leading-none">{day}</span>
+    <article className="flex items-center gap-3 rounded-card bg-surface p-3">
+      <p className="flex min-w-14 flex-col items-center rounded-card bg-primary px-2 py-2 text-on-primary">
+        <span className="font-display text-body uppercase">{day}</span>
         <span className="text-caption">{time}</span>
       </p>
-      <div>
-        <h3 className="text-body font-semibold">{spotName}</h3>
-        <p className="text-caption text-secondary">
+      <div className="flex flex-col gap-1">
+        <h3 className="text-body">{spotName}</h3>
+        <p className="text-caption text-tertiary">
           {goingAlone ? "идёшь одна" : "идёшь с компанией"}
         </p>
       </div>

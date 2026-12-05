@@ -1,37 +1,55 @@
+import Link from "next/link";
+import { HeartIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
-import type { Spot } from "@/lib/mock-data";
+import type { Spot, SpotArt } from "@/lib/mock-data";
+import { cn } from "@/lib/utils";
+
+export const spotArtClass: Record<SpotArt, string> = {
+  park: "bg-art-park",
+  books: "bg-art-books",
+  market: "bg-art-market",
+};
 
 export interface SpotCardProps {
   spot: Spot;
   label?: string;
 }
 
+// Карточка «Спот дня» на главной.
 export function SpotCard({ spot, label = "Спот дня" }: SpotCardProps) {
   const titleId = `spot-${spot.id}`;
   return (
     <article
       aria-labelledby={titleId}
-      className="rounded-card bg-muted p-5 shadow-card"
+      className={cn(
+        "flex min-h-80 flex-col justify-between rounded-container p-4",
+        spotArtClass[spot.art],
+      )}
     >
-      <p className="text-caption text-secondary">{label}</p>
-      <h2
-        id={titleId}
-        className="mt-16 text-display font-semibold uppercase leading-none"
-      >
-        {spot.name}
-      </h2>
-      <p className="mt-2 text-caption">{spot.tags.join(" / ")}</p>
-      <div className="mt-4 flex gap-2">
-        <Button type="button" variant="outline">
-          Запланировать
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          aria-label={`Сохранить ${spot.name}`}
+      <p className="self-start rounded-control bg-canvas px-3 py-1 text-caption">
+        {label}
+      </p>
+      <div className="flex flex-col gap-3">
+        <h2
+          id={titleId}
+          className="font-display text-display uppercase"
         >
-          ♡
-        </Button>
+          {spot.name}
+        </h2>
+        <p className="text-caption">{spot.tags.join(" / ")}</p>
+        <div className="flex gap-2">
+          <Button asChild variant="light">
+            <Link href={`/spots/${spot.id}`}>Запланировать</Link>
+          </Button>
+          <Button
+            type="button"
+            variant="light"
+            size="icon"
+            aria-label={`Сохранить ${spot.name}`}
+          >
+            <HeartIcon className="size-5" />
+          </Button>
+        </div>
       </div>
     </article>
   );
