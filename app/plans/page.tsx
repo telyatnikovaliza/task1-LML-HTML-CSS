@@ -33,7 +33,9 @@ const isActive = (plan: Plan) => plan.status === "planned" || plan.status === "m
 export default async function PlansPage() {
   const { supabase } = await requireSession();
   // Намеренная поломка (КТ-4, проверка отката и мониторинга) — убирается git revert.
-  throw new Error("HOUMI_PLANS_RENDER: календарь не собран — намеренная поломка для проверки отката");
+  if (todayIso().length > 0) {
+    throw new Error("HOUMI_PLANS_RENDER: календарь не собран — намеренная поломка для проверки отката");
+  }
   const today = todayIso();
   const week = weekOf(today);
   const weekStart = week[0].iso;
