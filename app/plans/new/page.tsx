@@ -6,7 +6,7 @@ import { PlanComposer } from "@/components/plan-composer";
 import { ErrorMessage } from "@/components/screen-states";
 import { getSpot, listMyPlans, requireSession } from "@/lib/data";
 import { friendlyDbError } from "@/lib/errors";
-import { formatLongDate, planDateIso, todayIso } from "@/lib/format";
+import { formatLongDate, planDateIso, todayIso, weekOf } from "@/lib/format";
 import { composerDays } from "@/lib/plan-rules";
 
 interface NewPlanPageProps {
@@ -30,8 +30,14 @@ export default async function NewPlanPage({ searchParams }: NewPlanPageProps) {
   const [spot, plans] = await Promise.all([getSpot(supabase, spotId), listMyPlans(supabase, week[0].iso)]);
   if (!spot.error && !spot.data) redirect("/");
 
-  const weekPlans = (plans.data ?? []).filter((plan) => planDateIso(plan.startsAt) <= week[6].iso);
-  const active = weekPlans.filter((plan) => plan.status === "planned" || plan.status === "moved");
+  const lastDay = week[week.length - 1].iso;
+  const weekPlans = (plans.data ?? []).filter((plan) => planDateIso(plan.startsAt) <= lastDay);
+  // В подзаголовке — планы этой недели, как в «Моих планах».
+  const thisWeek = weekOf(today);
+  const active = weekPlans.filter((plan) => {
+    const iso = planDateIso(plan.startsAt);
+    return (plan.status === "planned" || plan.status === "moved") && iso >= thisWeek[0].iso && iso <= thisWeek[6].iso;
+  });
   const failed = spot.error ?? plans.error;
 
   return (

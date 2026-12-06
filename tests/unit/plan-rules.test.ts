@@ -54,7 +54,7 @@ describe("новый план: когда день недоступен", () => 
     );
   });
 
-  // BUG-1 (docs/bugs.md): день нового плана выбирался только из календарной недели,
+  // BUG-1 (docs/bugs.md): день нового плана выбирался только из этой недели,
   // поэтому в воскресенье вечером запланировать было нечего.
   it("BUG-1: в воскресенье вечером, когда спот уже закрыт, можно выбрать понедельник", () => {
     const sundayLate = new Date("2026-12-06T20:50:00+03:00");
@@ -62,10 +62,14 @@ describe("новый план: когда день недоступен", () => 
     expect(firstOpenDay(READING_ROOM, days, "2026-12-06", [], sundayLate)).toBe("2026-12-07");
   });
 
-  it("BUG-1: для нового плана всегда есть семь дней, начиная с сегодня", () => {
+  it("BUG-1: недели листаются назад и вперёд — каждая пн–вс, эта неделя не съезжает", () => {
     const days = composerDays("2026-12-06");
-    expect(days).toHaveLength(7);
-    expect(days[0]).toMatchObject({ iso: "2026-12-06", isToday: true });
-    expect(days[6].iso).toBe("2026-12-12");
+    expect(days).toHaveLength(9 * 7);
+    expect(days[0]).toMatchObject({ iso: "2026-11-02", weekday: "пн" });
+    const today = days.findIndex((day) => day.isToday);
+    expect(days[today]).toMatchObject({ iso: "2026-12-06", weekday: "вс" });
+    expect(days[today - 6]).toMatchObject({ iso: "2026-11-30", weekday: "пн" });
+    expect(days[today + 1]).toMatchObject({ iso: "2026-12-07", weekday: "пн" });
+    expect(days[days.length - 1]).toMatchObject({ iso: "2027-01-03", weekday: "вс" });
   });
 });

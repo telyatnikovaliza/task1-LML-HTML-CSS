@@ -72,7 +72,8 @@ test("тот же спот второй раз в тот же день — кн�
   await signIn(page);
   await removeLeftovers(page);
 
-  const week = (page: Page) => page.getByRole("list", { name: "Эта неделя" });
+  // Полоска дней листается по неделям: ищем по всем неделям сразу.
+  const week = (page: Page) => page.getByRole("group", { name: "Календарь недель" });
   await page.goto(`/plans/new?spot=${SPOT.id}`);
   // День, который выбран по умолчанию, — его и займёт первый план («пн 7, завтра» → «пн 7»).
   const label = (await week(page).getByRole("button", { pressed: true }).getAttribute("aria-label")) ?? "";

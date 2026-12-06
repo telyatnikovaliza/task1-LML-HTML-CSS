@@ -64,6 +64,21 @@ export function weekOf(dateIso: string): WeekDay[] {
   });
 }
 
+// Сколько недель листается свайпом в календаре: четыре назад и четыре вперёд от этой.
+export const WEEKS_BACK = 4;
+export const WEEKS_AHEAD = 4;
+
+// Недели подряд вокруг той, в которую попадает today. Неделя не съезжает:
+// всегда пн–вс, соседние недели открываются свайпом назад и вперёд.
+export function calendarWeeks(today: string, back = WEEKS_BACK, ahead = WEEKS_AHEAD): WeekDay[] {
+  const start = Date.parse(`${weekOf(today)[0].iso}T00:00:00Z`) - back * 7 * DAY_MS;
+  return Array.from({ length: (back + 1 + ahead) * 7 }, (_, index) => {
+    const current = new Date(start + index * DAY_MS);
+    const iso = current.toISOString().slice(0, 10);
+    return { iso, weekday: WEEKDAYS[current.getUTCDay()], day: current.getUTCDate(), isToday: iso === today };
+  });
+}
+
 // Подпись под числом в календаре: «вчера», «сегодня» или «завтра», иначе пусто.
 export function relativeDayLabel(dateIso: string, todayIso: string): string | undefined {
   const diff = Math.round(
