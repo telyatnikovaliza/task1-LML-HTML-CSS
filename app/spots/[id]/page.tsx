@@ -1,75 +1,75 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
+import { Price } from "@/components/price";
 import { notFound } from "next/navigation";
 import { ArrowLeftIcon, HeartIcon } from "@/components/icons";
-import {
-  ErrorMessage,
-  LoadingAnnouncement,
-  Skeleton,
-} from "@/components/screen-states";
+import { ErrorMessage } from "@/components/screen-states";
+import { SpotActions } from "@/components/spot-actions";
 import { spotArtClass } from "@/components/spot-card";
 import { SpotPhoto } from "@/components/spot-photo";
-import { Button } from "@/components/ui/button";
-import { findSpot, type Spot } from "@/lib/mock-data";
-import { parseScreenState } from "@/lib/screen-state";
+import { getSpot, requireSession } from "@/lib/data";
+import { friendlyDbError } from "@/lib/errors";
+import { spotReviews } from "@/lib/mock-data";
+import { type Spot } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 interface SpotPageProps {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ state?: string | string[] }>;
 }
 
-export default async function SpotPage({ params, searchParams }: SpotPageProps) {
+// Карточка спота по макету «Карточка спота библиотеки» (Figma 58:2031 / 26:1051).
+export default async function SpotPage({ params }: SpotPageProps) {
   const { id } = await params;
-  const state = parseScreenState((await searchParams).state);
-  const spot = findSpot(id);
-  if (!spot) notFound();
+  const { supabase } = await requireSession();
+  const spot = await getSpot(supabase, id);
 
-  if (state === "loading") return <SpotLoading />;
-  if (state === "error") {
+  if (spot.error) {
     return (
       <main className="mx-auto flex min-h-screen max-w-md flex-col gap-6 px-4 py-6">
         <BackLink />
         <ErrorMessage
           title="Не получилось открыть спот"
-          text="Проверь интернет и попробуй ещё раз."
-          retryHref={`/spots/${spot.id}`}
+          text={friendlyDbError(spot.error).hint}
+          retryHref={`/spots/${id}`}
         />
       </main>
     );
   }
+  if (!spot.data) notFound();
 
-  const reviews = state === "empty" ? [] : spot.reviews;
+  const data = spot.data;
+  const reviews = spotReviews[data.id] ?? [];
   return (
-    <>
-      <main className="mx-auto flex min-h-screen max-w-md flex-col pb-32">
-        <SpotHero spot={spot} />
-        <div className="flex flex-col gap-6 px-4 pt-4">
-          <ul className="grid grid-cols-3 gap-2">
-            <InfoTile value={`до ${spot.openUntil}`} label="открыто" />
-            <InfoTile value={spot.price} label="вход" />
-            <InfoTile value={`${spot.walkMinutes} мин`} label="пешком" />
-          </ul>
+    <main className="mx-auto flex min-h-screen max-w-md flex-col pb-32">
+      <SpotHero spot={data} />
+      <div className="flex flex-col gap-6 px-4 pt-4">
+        <ul className="grid grid-cols-3 gap-2">
+          <InfoTile value={`до ${data.closesAt}`} label="открыто" />
+          <InfoTile value={<Price rub={data.priceRub} />} label="вход" />
+          <InfoTile value={`${data.walkMinutes} мин`} label="пешком" />
+        </ul>
 
-          <section aria-labelledby="reviews" className="flex flex-col gap-3">
-            <h2 id="reviews" className="text-heading">
-              Новички говорят:
-            </h2>
+        <section aria-labelledby="reviews" className="flex flex-col gap-4">
+          <h2 id="reviews" className="text-trim text-heading">
+            Новички говорят:
+          </h2>
+          <div className="flex flex-col gap-3">
             {reviews.length > 0 ? (
-              <ul className="flex flex-col gap-3">
+              <ul className="flex flex-col gap-2">
                 {reviews.map((review) => (
-                  <li key={review.text} className="flex gap-3">
+                  <li key={review.text} className="flex items-center gap-1">
                     <span
                       aria-hidden="true"
-                      className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-caption"
+                      className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-micro"
                     >
                       {review.author[0]}
                     </span>
-                    <div>
-                      <p className="text-small">«{review.text}»</p>
-                      <p className="text-caption text-tertiary">
+                    <span className="flex flex-col gap-1">
+                      <span className="text-trim text-caption">«{review.text}»</span>
+                      <span className="text-trim text-micro text-tertiary">
                         {review.author} / {review.since}
-                      </p>
-                    </div>
+                      </span>
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -78,30 +78,20 @@ export default async function SpotPage({ params, searchParams }: SpotPageProps) 
                 Отзывов пока нет — после похода Хоуми спросит, как было
               </p>
             )}
-            <ul aria-label="Особенности" className="flex flex-wrap gap-2">
-              {spot.features.map((feature) => (
-                <li
-                  key={feature}
-                  className="rounded-control border border-line px-3 py-1 text-small"
-                >
-                  {feature}
-                </li>
-              ))}
-            </ul>
-          </section>
-        </div>
-      </main>
-      <div className="fixed inset-x-0 bottom-0 bg-canvas/90 backdrop-blur">
-        <div className="mx-auto flex max-w-md gap-2 px-4 pb-6 pt-3">
-          <Button type="button" variant="surface" aria-disabled="true" className="flex-1">
-            Как дойти
-          </Button>
-          <Button type="button" aria-disabled="true" className="flex-[2]">
-            Запланировать
-          </Button>
-        </div>
+            {data.features.length > 0 ? (
+              <ul aria-label="Особенности" className="flex flex-wrap gap-2">
+                {data.features.map((feature) => (
+                  <li key={feature} className="flex items-center rounded-control border border-line px-3 py-2">
+                    <span className="text-trim text-caption">{feature}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        </section>
       </div>
-    </>
+      <SpotActions spotId={data.id} />
+    </main>
   );
 }
 
@@ -110,9 +100,9 @@ function BackLink() {
     <Link
       href="/"
       aria-label="Назад на главную"
-      className="flex size-10 items-center justify-center rounded-full bg-canvas"
+      className="flex size-10 items-center justify-center rounded-full bg-surface text-ink"
     >
-      <ArrowLeftIcon className="size-5" />
+      <ArrowLeftIcon className="size-6" />
     </Link>
   );
 }
@@ -121,57 +111,38 @@ function SpotHero({ spot }: { spot: Spot }) {
   return (
     <header
       className={cn(
-        "relative isolate flex min-h-96 flex-col justify-between overflow-hidden p-4",
-        spot.photo ? "text-on-primary" : spotArtClass[spot.art],
+        "relative isolate flex h-100 flex-col justify-between overflow-hidden px-4 pb-4 pt-4",
+        spot.photo ? "bg-primary text-on-primary" : spotArtClass[spot.art],
       )}
     >
       {spot.photo ? (
-        <SpotPhoto photo={spot.photo} priority sizes="(max-width: 448px) 100vw, 448px" />
+        <SpotPhoto photo={spot.photo} priority shade="none" sizes="(max-width: 448px) 100vw, 448px" />
       ) : null}
-      <div className="relative flex items-center justify-between text-ink">
+      <div className="relative flex items-center justify-between">
         <BackLink />
         <button
           type="button"
           aria-label={`Сохранить ${spot.name}`}
-          className="flex size-10 items-center justify-center rounded-full bg-canvas"
+          className="flex size-10 items-center justify-center rounded-full bg-surface text-ink"
         >
-          <HeartIcon className="size-5" />
+          <HeartIcon className="size-6" />
         </button>
       </div>
-      <div className="relative flex flex-col items-start gap-3">
-        <p className="rounded-control bg-canvas px-3 py-1 text-caption text-ink">
-          {spot.category}
+      <div className="relative flex flex-col items-start gap-4">
+        <p className="flex items-center rounded-control bg-surface px-3 py-2 text-ink">
+          <span className="text-trim text-caption">{spot.category}</span>
         </p>
-        <h1 className="font-display text-display uppercase">{spot.name}</h1>
+        <h1 className="text-trim font-display text-display uppercase">{spot.name}</h1>
       </div>
     </header>
   );
 }
 
-function InfoTile({ value, label }: { value: string; label: string }) {
+function InfoTile({ value, label }: { value: ReactNode; label: string }) {
   return (
-    <li className="flex flex-col gap-1 rounded-card bg-surface p-3">
-      <span className="text-body">{value}</span>
-      <span className="text-caption text-tertiary">{label}</span>
+    <li className="flex h-16 flex-col justify-center gap-2 rounded-card bg-surface px-4">
+      <span className="text-trim text-body">{value}</span>
+      <span className="text-trim text-caption text-secondary">{label}</span>
     </li>
-  );
-}
-
-function SpotLoading() {
-  return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col gap-6 pb-32">
-      <LoadingAnnouncement label="Загружаем спот…" />
-      <Skeleton className="h-96 rounded-none" />
-      <div className="flex flex-col gap-6 px-4">
-        <div className="grid grid-cols-3 gap-2">
-          {[0, 1, 2].map((index) => (
-            <Skeleton key={index} className="h-16" />
-          ))}
-        </div>
-        <Skeleton className="h-5 w-40" />
-        <Skeleton className="h-12" />
-        <Skeleton className="h-12" />
-      </div>
-    </main>
   );
 }

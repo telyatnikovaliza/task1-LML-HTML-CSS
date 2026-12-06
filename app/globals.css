@@ -14,6 +14,8 @@
   --color-secondary: rgb(17 17 17 / 0.8);
   --color-tertiary: rgb(17 17 17 / 0.5);
   --color-on-media-secondary: rgb(255 255 255 / 0.8);
+  /* Bg/BgGlass: «стеклянные» чипсы и кнопки поверх градиента настроения. */
+  --color-glass: rgb(255 255 255 / 0.2);
   --color-danger: #fe7879;
 
   /* Фирменные цвета (Gradient/YellowCoral, CoralBlue, LimeBlue, CoralLime) */
@@ -38,8 +40,9 @@
   --radius-container: 1.5rem;
   --radius-control: 999px;
   --radius-cell: 0.75rem;
-  --radius-badge: 0.875rem;
-  --radius-highlight: 1.25rem;
+  /* Шкала скруглений Хоуми — только 24 / 16 / 12 / 8 / 4 и пилюля 999. */
+  --radius-small: 0.5rem;
+  --radius-tiny: 0.25rem;
 
   --font-sans: Helvetica, Arial, sans-serif;
   --font-display: var(--font-uncage), Helvetica, Arial, sans-serif;
@@ -95,6 +98,29 @@
 }
 @utility bg-mood-new {
   background-image: radial-gradient(ellipse at center, var(--color-mood-new-from) 0%, var(--color-mood-new-to) 100%);
+}
+
+/* Билет подтверждения: два полукруглых выреза у перфорации (Figma Ticket · Notches). */
+@utility ticket {
+  --notch-x: 118px;
+  mask:
+    radial-gradient(circle at var(--notch-x) 0, transparent 14px, #000 14.5px) top / 100% 51% no-repeat,
+    radial-gradient(circle at var(--notch-x) 100%, transparent 14px, #000 14.5px) bottom / 100% 51% no-repeat;
+}
+
+/* Прокрутка без полосы — колесо выбора времени. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Текст в градиенте настроения: вместе с классом bg-mood-*. */
+@utility text-gradient {
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
 }
 
 /* Обрезка строки по высоте заглавных, как text-box-trim в Figma: зазор 4 px остаётся 4 px.

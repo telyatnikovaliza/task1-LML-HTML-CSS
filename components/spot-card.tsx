@@ -2,7 +2,8 @@ import Link from "next/link";
 import { HeartIcon } from "@/components/icons";
 import { SpotPhoto } from "@/components/spot-photo";
 import { Button } from "@/components/ui/button";
-import type { Spot, SpotArt } from "@/lib/mock-data";
+import type { Spot, SpotArt } from "@/lib/types";
+import { spotSummary } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export const spotArtClass: Record<SpotArt, string> = {
@@ -40,7 +41,7 @@ export function SpotCard({ spot, label = "Спот дня" }: SpotCardProps) {
         >
           {spot.name}
         </h2>
-        <p className="text-caption">{spot.tags.join(" / ")}</p>
+        <p className="text-caption">{spotSummary(spot).join(" / ")}</p>
         <div className="flex gap-2">
           <Button asChild variant="light">
             <Link href={`/spots/${spot.id}`}>Запланировать</Link>

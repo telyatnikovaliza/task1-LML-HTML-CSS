@@ -17,7 +17,8 @@
 | `mood-open-*` | #FCB263 → #FE7879 | Gradient/Mood/OpenMinded — «Хочу к людям» |
 | `mood-new-*` | #F9D171 → #1BC2CC | Gradient/Mood/New — «Хочу нового» |
 | `radius-card` / `radius-container` / `radius-control` | 16 / 24 / 999 px | card-radius / container-radius / pill-radius |
-| `radius-cell` / `radius-badge` / `radius-highlight` | 12 / 14 / 20 px | день недели / бейдж даты / карточка плана дня |
+| `radius-cell` / `radius-small` / `radius-tiny` | 12 / 8 / 4 px | день недели и бейдж даты / ручка шторки / мелкие детали |
+| `glass` | #FFFFFF 20% | Bg/BgGlass — чипсы и кнопки поверх градиента настроения |
 | `font-display` | UNCAGE (app/fonts/UNCAGE-VF.ttf, вес 400–700) | заголовки-акценты, названия спотов |
 | `font-sans` | Helvetica | основной текст |
 | `text-display` / `title` / `heading` / `body` / `small` / `caption` / `micro` | 32 / 24 / 20 / 16 / 14 / 12 / 10 px | Display, Title/24, Heading/20, Body/16, Body/14, Caption/12, Caption/10 |
@@ -40,6 +41,7 @@
 - Фото спота (карточка «Спот дня», шапка спота) — на всю площадь, через `next/image`, снизу затемнение `from-primary/70` к прозрачному; текст поверх — `text-on-primary`, плашки и кнопки — белые (`bg-canvas`). Нет фото — фирменный градиент `bg-art-*`.
 
 ## Запреты
+- Скругления — только 24 / 16 / 12 / 8 / 4 px и пилюля 999. Если в макете 14, 18, 20 или 28 — берём ближайшее из шкалы, новых токенов не заводим.
 - Не писать цвета (hex, rgb) в компонентах — только токены и утилиты из `app/globals.css`.
 - Не задавать размеры шрифта и радиусы произвольными значениями (`text-[13px]`, `rounded-[10px]`) — только токены.
 - Не использовать тени: в Хоуми их нет.

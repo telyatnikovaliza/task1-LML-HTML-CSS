@@ -61,7 +61,7 @@ export function BottomNav({ active }: BottomNavProps) {
             aria-labelledby="mood-title"
             className="absolute inset-x-0 bottom-0 mx-auto flex w-full max-w-md flex-col items-center gap-6 rounded-container bg-surface px-4 pb-32 pt-4"
           >
-            <span aria-hidden="true" className="h-2 w-16 rounded-lg bg-primary/5" />
+            <span aria-hidden="true" className="h-2 w-16 rounded-small bg-primary/5" />
             <div className="flex w-full flex-col gap-6">
               <div className="flex flex-col gap-2">
                 <h2 id="mood-title" className="text-trim text-title">

@@ -11,6 +11,10 @@ import { cn } from "@/lib/utils";
 export interface WeekStripProps {
   days: WeekDay[];
   planDays: string[];
+  // Для нового плана: выбранный день хранит родитель, прошедшие дни недоступны.
+  selected?: string;
+  onSelect?: (iso: string) => void;
+  minIso?: string;
 }
 
 // Неделя по макету «Календарь – план создан · кит». В каждой ячейке всегда четыре
@@ -19,16 +23,19 @@ export interface WeekStripProps {
 // Точка видна, если в этот день есть план. Подпись «вчера / сегодня / завтра»
 // видна только у выбранной даты. Выбранная дата — в градиенте настроения,
 // по умолчанию выбрано сегодня.
-export function WeekStrip({ days, planDays }: WeekStripProps) {
+export function WeekStrip({ days, planDays, selected: selectedProp, onSelect, minIso }: WeekStripProps) {
   const { mood, moodClass } = useMood();
   const todayIso = days.find((day) => day.isToday)?.iso ?? days[0]?.iso ?? "";
-  const [selected, setSelected] = useState(todayIso);
+  const [selectedOwn, setSelectedOwn] = useState(todayIso);
+  const selected = selectedProp ?? selectedOwn;
+  const setSelected = onSelect ?? setSelectedOwn;
 
   return (
     <ol aria-label="Эта неделя" className="flex gap-1">
       {days.map((day) => {
         const hasPlan = planDays.includes(day.iso);
         const isSelected = day.iso === selected;
+        const isPast = minIso !== undefined && day.iso < minIso;
         const label = relativeDayLabel(day.iso, todayIso);
         const showLabel = isSelected && label !== undefined;
         return (
@@ -44,9 +51,10 @@ export function WeekStrip({ days, planDays }: WeekStripProps) {
             <button
               type="button"
               aria-pressed={isSelected}
+              disabled={isPast}
               aria-label={`${day.weekday} ${day.day}${label ? `, ${label}` : ""}${hasPlan ? ", есть план" : ""}`}
               onClick={() => setSelected(day.iso)}
-              className="flex h-17 w-full flex-col items-center justify-center gap-1.5"
+              className="flex h-17 w-full flex-col items-center justify-center gap-1.5 disabled:opacity-40"
             >
               <span
                 aria-hidden="true"
@@ -98,9 +106,9 @@ export interface TodayPlanProps {
 // План дня: карточка в градиенте настроения, как «Календарь – план создан · кит».
 export function TodayPlan({ day, time, spotName, spotHref }: TodayPlanProps) {
   return (
-    <MoodSurface as="article" label="План на сегодня" className="rounded-highlight p-4">
+    <MoodSurface as="article" label="План на сегодня" className="rounded-container p-4">
       <Link href={spotHref} className="flex items-center gap-2">
-        <span className="flex h-13 w-14 shrink-0 flex-col items-center justify-center gap-1 rounded-badge bg-canvas text-ink">
+        <span className="flex h-13 w-14 shrink-0 flex-col items-center justify-center gap-1 rounded-cell bg-canvas text-ink">
           <span className="text-trim font-display text-body uppercase">{day}</span>
           <span className="text-trim text-caption">{time}</span>
         </span>
@@ -122,29 +130,37 @@ export function TodayPlan({ day, time, spotName, spotHref }: TodayPlanProps) {
   );
 }
 
-// «Закрытый план»: компонент Toggle из кита (56×32, выкл — Bg/BgMuted, вкл — Bg/BgPrimary).
-// Пока только на экране, сохранение — на КТ-3. По умолчанию выключен, как в макете.
-export function PrivatePlanToggle() {
-  const [on, setOn] = useState(false);
+export interface PlanToggleProps {
+  name: string;
+  label: string;
+  hint: string;
+  defaultOn?: boolean;
+}
+
+// Переключатель из кита (Toggle 56×32: выкл — Bg/BgMuted, вкл — Bg/BgPrimary).
+// Работает как поле формы: значение уходит на сервер скрытым полем.
+export function PlanToggle({ name, label, hint, defaultOn = false }: PlanToggleProps) {
+  const [on, setOn] = useState(defaultOn);
+  const { moodClass } = useMood();
+  const labelId = `${name}-label`;
   return (
     <div className="flex h-18 items-center justify-between gap-4 rounded-card bg-surface p-4">
       <div className="flex min-w-0 flex-col gap-2">
-        <span id="private-plan" className="text-trim text-body">
-          Закрытый план
+        <span id={labelId} className="text-trim text-body">
+          {label}
         </span>
-        <span className="text-trim text-caption text-tertiary">
-          идёшь на спот одна, план никто не увидит
-        </span>
+        <span className="text-trim text-caption text-tertiary">{hint}</span>
       </div>
+      <input type="hidden" name={name} value={on ? "on" : ""} />
       <button
         type="button"
         role="switch"
         aria-checked={on}
-        aria-labelledby="private-plan"
+        aria-labelledby={labelId}
         onClick={() => setOn((value) => !value)}
         className={cn(
           "flex h-8 w-14 shrink-0 items-center rounded-control p-0.75 transition-colors",
-          on ? "justify-end bg-primary" : "justify-start bg-muted",
+          on ? cn("justify-end", moodClass) : "justify-start bg-muted",
         )}
       >
         <span aria-hidden="true" className="size-6.5 rounded-full bg-canvas" />
@@ -156,7 +172,7 @@ export function PrivatePlanToggle() {
 // Пустая неделя: подсказка Хоуми в градиенте настроения.
 export function EmptyWeekHint() {
   return (
-    <MoodSurface as="section" className="flex flex-col gap-4 rounded-highlight p-4 text-on-primary">
+    <MoodSurface as="section" className="flex flex-col gap-4 rounded-container p-4 text-on-primary">
       <p className="text-caption text-on-media-secondary">Хоуми</p>
       <h2 className="text-body">Неделя пока свободна. Начнём с одного спота рядом?</h2>
       <ul aria-label="Когда удобно" className="flex flex-wrap gap-2">

@@ -1,41 +1,15 @@
 import Link from "next/link";
 import { BottomNav } from "@/components/bottom-nav";
-import {
-  EmptyWeekHint,
-  PrivatePlanToggle,
-  TodayPlan,
-  WeekStrip,
-} from "@/components/calendar";
+import { EmptyWeekHint, TodayPlan, WeekStrip } from "@/components/calendar";
 import { PlusIcon } from "@/components/icons";
-import {
-  ErrorMessage,
-  LoadingAnnouncement,
-  Skeleton,
-} from "@/components/screen-states";
-import {
-  formatLongDate,
-  formatPlanDay,
-  planDateIso,
-  weekOf,
-} from "@/lib/format";
-import {
-  findSpot,
-  MOCK_TODAY,
-  plans as allPlans,
-  todayFreeSlots,
-} from "@/lib/mock-data";
-import { parseScreenState } from "@/lib/screen-state";
+import { EmptyRow, FreeRow } from "@/components/day-rows";
+import { ErrorMessage } from "@/components/screen-states";
+import { listMyPlans, requireSession } from "@/lib/data";
+import { friendlyDbError } from "@/lib/errors";
+import { formatLongDate, formatPlanDay, planDateIso, todayIso, weekOf } from "@/lib/format";
+import { freeWindows, type FreeWindow } from "@/lib/plan-times";
+import { PLAN_STATUS_LABEL, type Plan } from "@/lib/types";
 
-interface PlansPageProps {
-  searchParams: Promise<{ state?: string | string[] }>;
-}
-
-function plansLabel(count: number): string {
-  if (count === 0) return "пока без планов";
-  if (count === 1) return "1 план на неделе";
-  if (count < 5) return `${count} плана на неделе`;
-  return `${count} планов на неделе`;
-}
 
 const WEEKDAY_TITLES: Record<string, string> = {
   пн: "Понедельник",
@@ -47,126 +21,96 @@ const WEEKDAY_TITLES: Record<string, string> = {
   вс: "Воскресенье",
 };
 
-export default async function PlansPage({ searchParams }: PlansPageProps) {
-  const state = parseScreenState((await searchParams).state);
-  const plans = state === "empty" ? [] : allPlans;
-  const week = weekOf(MOCK_TODAY);
-  const today = week.find((day) => day.isToday);
-  const todayPlans = plans.filter((plan) => planDateIso(plan.startsAt) === MOCK_TODAY);
-  const laterPlans = plans.filter((plan) => planDateIso(plan.startsAt) > MOCK_TODAY);
-  const highlight = todayPlans[0];
-  const highlightSpot = highlight ? findSpot(highlight.spotId) : undefined;
+function plansLabel(count: number): string {
+  if (count === 0) return "пока без планов";
+  if (count === 1) return "1 план на неделе";
+  if (count < 5) return `${count} плана на неделе`;
+  return `${count} планов на неделе`;
+}
+
+const isActive = (plan: Plan) => plan.status === "planned" || plan.status === "moved";
+
+export default async function PlansPage() {
+  const { supabase } = await requireSession();
+  const today = todayIso();
+  const week = weekOf(today);
+  const weekStart = week[0].iso;
+  const weekEnd = week[6].iso;
+  const result = await listMyPlans(supabase, weekStart);
+  const plans = result.data ?? [];
+  const weekPlans = plans.filter((plan) => planDateIso(plan.startsAt) <= weekEnd);
+  const todayPlans = plans.filter((plan) => planDateIso(plan.startsAt) === today);
+  // «Ещё на неделе» — планы после сегодня, но в пределах этой недели.
+  const laterPlans = weekPlans.filter((plan) => planDateIso(plan.startsAt) > today);
+  const free = freeWindows(
+    today,
+    todayPlans.filter(isActive).map((plan) => formatPlanDay(plan.startsAt).time),
+  )[0];
+  const highlight = todayPlans.find(isActive);
+  const todayDay = week.find((day) => day.isToday);
 
   return (
     <>
       <main className="mx-auto flex min-h-screen max-w-md flex-col gap-4 px-4 pb-32 pt-6">
-        {state === "loading" ? (
-          <PlansLoading />
+        <div className="flex flex-col gap-6">
+          <header className="flex items-center justify-between gap-3">
+            <div className="flex flex-col gap-2">
+              <h1 className="text-trim text-title">Календарь</h1>
+              <p className="text-trim text-caption text-tertiary">
+                {formatLongDate(today)} /{" "}
+                {result.error ? "нет связи" : plansLabel(weekPlans.filter(isActive).length)}
+              </p>
+            </div>
+            <Link
+              href="/"
+              aria-label="Новый план — выбрать спот на главной"
+              className="flex size-10 items-center justify-center rounded-full bg-surface"
+            >
+              <PlusIcon className="size-6" />
+            </Link>
+          </header>
+          <WeekStrip
+            days={week}
+            planDays={weekPlans.filter(isActive).map((plan) => planDateIso(plan.startsAt))}
+          />
+        </div>
+
+        {result.error ? (
+          <ErrorMessage
+            title="Не получилось загрузить планы"
+            text={friendlyDbError(result.error).hint}
+            retryHref="/plans"
+          />
+        ) : plans.length === 0 ? (
+          <EmptyWeekHint />
         ) : (
           <>
+            {highlight ? (
+              <TodayPlan
+                {...formatPlanDay(highlight.startsAt)}
+                spotName={highlight.spotName}
+                spotHref={`/plans/${highlight.id}`}
+              />
+            ) : null}
             <div className="flex flex-col gap-6">
-              <header className="flex items-center justify-between gap-3">
-                <div className="flex flex-col gap-2">
-                  <h1 className="text-trim text-title">Календарь</h1>
-                  <p className="text-trim text-caption text-tertiary">
-                    {formatLongDate(MOCK_TODAY)} /{" "}
-                    {state === "error" ? "нет связи" : plansLabel(plans.length)}
-                  </p>
-                </div>
-                <Link
-                  href="/"
-                  aria-label="Новый план — выбрать спот на главной"
-                  className="flex size-10 items-center justify-center rounded-full bg-surface"
-                >
-                  <PlusIcon className="size-6" />
-                </Link>
-              </header>
-              <WeekStrip
-                days={week}
-                planDays={plans.map((plan) => planDateIso(plan.startsAt))}
+              <PlanList
+                id="today-title"
+                title={`${todayDay ? WEEKDAY_TITLES[todayDay.weekday] : "Сегодня"}, ${formatLongDate(today)}:`}
+                plans={todayPlans}
+                empty="Весь день"
+                emptyHint="Свободно"
+                free={free}
+                withDay={false}
+              />
+              <PlanList
+                id="later-title"
+                title="Ещё на неделе:"
+                plans={laterPlans}
+                empty="Планов нет"
+                emptyHint="выбери спот на главной"
+                withDay
               />
             </div>
-
-            {state === "error" ? (
-              <ErrorMessage
-                title="Не получилось загрузить планы"
-                text="Проверь интернет и попробуй ещё раз."
-                retryHref="/plans"
-              />
-            ) : plans.length === 0 ? (
-              <EmptyWeekHint />
-            ) : (
-              <>
-                {highlight && highlightSpot ? (
-                  <TodayPlan
-                    {...formatPlanDay(highlight.startsAt)}
-                    spotName={highlightSpot.name}
-                    spotHref={`/spots/${highlightSpot.id}`}
-                  />
-                ) : null}
-                <div className="flex flex-col gap-6">
-                  <PrivatePlanToggle />
-
-                  <section aria-labelledby="today-title" className="flex flex-col gap-4">
-                    <h2 id="today-title" className="text-trim text-heading">
-                      {today ? WEEKDAY_TITLES[today.weekday] : ""}, {formatLongDate(MOCK_TODAY)}:
-                    </h2>
-                    <ul className="flex flex-col gap-2">
-                      {todayPlans.map((plan) => {
-                        const spot = findSpot(plan.spotId);
-                        return (
-                          <li
-                            key={plan.id}
-                            className="flex h-14 items-center gap-2 rounded-card bg-surface px-4"
-                          >
-                            <span className="text-trim text-body">{formatPlanDay(plan.startsAt).time}</span>
-                            <span className="text-trim text-caption">{spot?.name} / запланировано</span>
-                          </li>
-                        );
-                      })}
-                      {todayFreeSlots.map((slot) => (
-                        <li
-                          key={slot.from}
-                          className="flex h-14 items-center gap-2 rounded-card border border-line px-4"
-                        >
-                          <span className="text-trim text-body">
-                            {slot.from} – {slot.to}
-                          </span>
-                          <span className="text-trim text-caption text-secondary">Свободно</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-
-                  {laterPlans.length > 0 ? (
-                    <section aria-labelledby="later-title" className="flex flex-col gap-4">
-                      <h2 id="later-title" className="text-trim text-heading">
-                        Ещё на неделе:
-                      </h2>
-                      <ul className="flex flex-col gap-2">
-                        {laterPlans.map((plan) => {
-                          const spot = findSpot(plan.spotId);
-                          const { day, time } = formatPlanDay(plan.startsAt);
-                          return (
-                            <li key={plan.id}>
-                              <Link
-                                href={`/spots/${plan.spotId}`}
-                                className="flex h-14 items-center gap-2 rounded-card bg-surface px-4"
-                              >
-                                <span className="text-trim text-body">
-                                  {day.toLowerCase()} {time}
-                                </span>
-                                <span className="text-trim text-caption">{spot?.name}</span>
-                              </Link>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    </section>
-                  ) : null}
-                </div>
-              </>
-            )}
           </>
         )}
       </main>
@@ -175,26 +119,49 @@ export default async function PlansPage({ searchParams }: PlansPageProps) {
   );
 }
 
-function PlansLoading() {
+interface PlanListProps {
+  id: string;
+  title: string;
+  plans: Plan[];
+  empty: string;
+  emptyHint?: string;
+  free?: FreeWindow;
+  withDay: boolean;
+}
+
+function PlanList({ id, title, plans, empty, emptyHint, free, withDay }: PlanListProps) {
   return (
-    <>
-      <LoadingAnnouncement label="Загружаем календарь…" />
-      <div className="flex items-center justify-between">
-        <div className="flex flex-col gap-2">
-          <Skeleton className="h-6 w-36" />
-          <Skeleton className="h-3 w-44" />
-        </div>
-        <Skeleton className="size-10 rounded-full" />
-      </div>
-      <div className="flex gap-1">
-        {[0, 1, 2, 3, 4, 5, 6].map((index) => (
-          <Skeleton key={index} className="h-17 flex-1 rounded-cell" />
-        ))}
-      </div>
-      <Skeleton className="h-21 rounded-highlight" />
-      <Skeleton className="h-18" />
-      <Skeleton className="h-14" />
-      <Skeleton className="h-14" />
-    </>
+    <section aria-labelledby={id} className="flex flex-col gap-4">
+      <h2 id={id} className="text-trim text-heading">
+        {title}
+      </h2>
+      {plans.length === 0 ? (
+        <ul className="flex flex-col gap-2">
+          {free ? <FreeRow window={free} /> : <EmptyRow text={empty} hint={emptyHint} />}
+        </ul>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {plans.map((plan) => {
+            const { day, time } = formatPlanDay(plan.startsAt);
+            return (
+              <li key={plan.id}>
+                <Link
+                  href={`/plans/${plan.id}`}
+                  className="flex h-14 items-center gap-2 rounded-card bg-surface px-4"
+                >
+                  <span className="text-trim text-body">
+                    {withDay ? `${day.toLowerCase()} ${time}` : time}
+                  </span>
+                  <span className="text-trim text-caption">
+                    {plan.spotName} / {PLAN_STATUS_LABEL[plan.status]}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+          {free ? <FreeRow window={free} /> : null}
+        </ul>
+      )}
+    </section>
   );
 }

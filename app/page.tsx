@@ -1,41 +1,45 @@
+import Link from "next/link";
+import { signOut } from "@/app/login/actions";
 import { BottomNav } from "@/components/bottom-nav";
-import { BellIcon } from "@/components/icons";
 import { PlanRow } from "@/components/plan-row";
-import {
-  ErrorMessage,
-  LoadingAnnouncement,
-  Skeleton,
-} from "@/components/screen-states";
+import { ErrorMessage } from "@/components/screen-states";
 import { SpotCard } from "@/components/spot-card";
 import { Button } from "@/components/ui/button";
-import {
-  circlePlans,
-  currentUser,
-  findSpot,
-  nearestPlan,
-  neighbours,
-  spotOfDay,
-} from "@/lib/mock-data";
-import { parseScreenState, type ScreenState } from "@/lib/screen-state";
+import { listMyPlans, listSpots, requireSession } from "@/lib/data";
+import { friendlyDbError } from "@/lib/errors";
+import { todayIso } from "@/lib/format";
+import { circlePlans, district, neighbours } from "@/lib/mock-data";
+import type { Plan, Profile, Spot } from "@/lib/types";
 
-interface HomeProps {
-  searchParams: Promise<{ state?: string | string[] }>;
-}
+export default async function Home() {
+  const { supabase, profile } = await requireSession();
+  const today = todayIso();
+  const [spots, plans] = await Promise.all([listSpots(supabase), listMyPlans(supabase, today)]);
+  const failed = spots.error ?? plans.error;
 
-export default async function Home({ searchParams }: HomeProps) {
-  const state = parseScreenState((await searchParams).state);
   return (
     <>
       <main className="mx-auto flex min-h-screen max-w-md flex-col gap-6 px-4 pb-32 pt-6">
-        {state === "loading" ? <HomeLoading /> : <HomeHeader />}
-        <HomeContent state={state} />
+        <HomeHeader profile={profile} />
+        {failed ? (
+          <ErrorMessage
+            title="Не получилось загрузить район"
+            text={friendlyDbError(failed).hint}
+            retryHref="/"
+          />
+        ) : spots.data && spots.data.length > 0 ? (
+          <HomeSuccess spots={spots.data} plans={plans.data ?? []} today={today} />
+        ) : (
+          <HomeEmpty isCurator={profile.role === "curator"} />
+        )}
       </main>
       <BottomNav active="home" />
     </>
   );
 }
 
-function HomeHeader() {
+function HomeHeader({ profile }: { profile: Profile }) {
+  const isCurator = profile.role === "curator";
   return (
     <>
       <header className="flex items-center gap-3">
@@ -43,63 +47,61 @@ function HomeHeader() {
           aria-hidden="true"
           className="flex size-12 items-center justify-center rounded-full border-2 border-ink bg-surface text-heading"
         >
-          {currentUser.name[0]}
+          {profile.displayName[0]?.toUpperCase()}
         </span>
         <div className="flex-1 text-center">
-          <p className="text-heading">{currentUser.district}</p>
+          <p className="text-heading">{district.name}</p>
           <p className="text-caption text-secondary">
-            {currentUser.weekInDistrict}-я неделя в районе
+            {isCurator ? "куратор района" : `${district.weekInDistrict}-я неделя в районе`}
           </p>
         </div>
-        <button
-          type="button"
-          aria-disabled="true"
-          aria-label="Уведомления — скоро"
-          className="flex size-10 items-center justify-center rounded-full bg-surface"
-        >
-          <BellIcon className="size-5" />
-        </button>
+        <form action={signOut}>
+          <Button type="submit" variant="surface" size="sm">
+            Выйти
+          </Button>
+        </form>
       </header>
       <h1 className="font-display text-title uppercase">
-        <span className="block">Привет, {currentUser.name}!</span>{" "}
+        <span className="block">Привет, {profile.displayName}!</span>{" "}
         <span className="block">Куда пойдём сегодня?</span>
       </h1>
+      {isCurator ? (
+        <Button asChild variant="outline">
+          <Link href="/curator">Споты района — добавить и изменить</Link>
+        </Button>
+      ) : null}
     </>
   );
 }
 
-function HomeContent({ state }: { state: ScreenState }) {
-  if (state === "loading") return null;
-  if (state === "error") {
-    return (
-      <ErrorMessage
-        title="Не получилось загрузить район"
-        text="Проверь интернет и попробуй ещё раз."
-        retryHref="/"
-      />
-    );
-  }
-  if (state === "empty") return <HomeEmpty />;
-  return <HomeSuccess />;
+// Спот дня меняется каждый день: номер дня по кругу списка спотов.
+function spotOfDay(spots: Spot[], today: string): Spot {
+  const day = Math.floor(Date.parse(`${today}T00:00:00Z`) / 86_400_000);
+  return spots[day % spots.length];
 }
 
-function HomeSuccess() {
-  const planSpot = findSpot(nearestPlan.spotId);
+function HomeSuccess({ spots, plans, today }: { spots: Spot[]; plans: Plan[]; today: string }) {
+  const now = Date.now();
+  const nearest = plans.find(
+    (plan) => (plan.status === "planned" || plan.status === "moved") && Date.parse(plan.startsAt) >= now,
+  );
   return (
     <>
-      <SpotCard spot={spotOfDay} />
+      <SpotCard spot={spotOfDay(spots, today)} />
 
       <section aria-labelledby="nearest-plan" className="flex flex-col gap-3">
         <h2 id="nearest-plan" className="text-heading">
           Ближайший план:
         </h2>
-        {planSpot ? (
-          <PlanRow
-            spotName={planSpot.name}
-            startsAt={nearestPlan.startsAt}
-            goingAlone={nearestPlan.goingAlone}
-          />
-        ) : null}
+        {nearest ? (
+          <Link href={`/plans/${nearest.id}`} className="rounded-card">
+            <PlanRow spotName={nearest.spotName} startsAt={nearest.startsAt} goingAlone={nearest.goesAlone} />
+          </Link>
+        ) : (
+          <p className="rounded-card border border-dashed border-line p-4 text-caption text-secondary">
+            Пока нет планов — открой спот дня и нажми «Запланировать»
+          </p>
+        )}
       </section>
 
       <section aria-labelledby="on-the-way" className="flex flex-col gap-2">
@@ -156,66 +158,20 @@ function HomeSuccess() {
   );
 }
 
-function HomeEmpty() {
+function HomeEmpty({ isCurator }: { isCurator: boolean }) {
   return (
-    <>
-      <section className="flex min-h-72 flex-col justify-end gap-3 rounded-container bg-surface p-4">
-        <h2 className="font-display text-display uppercase">
-          Рядом пока тихо
-        </h2>
-        <p className="text-small text-secondary">
-          Новички района только приходят. Начни со спота под себя — Хоуми
-          подберёт.
-        </p>
-        <Button type="button" variant="light" aria-disabled="true" className="self-start">
-          Спросить Хоуми
+    <section className="flex min-h-72 flex-col justify-end gap-3 rounded-container bg-surface p-4">
+      <h2 className="font-display text-display uppercase">Рядом пока тихо</h2>
+      <p className="text-small text-secondary">
+        {isCurator
+          ? "В районе ещё нет спотов. Добавь первый — новички увидят его на главной."
+          : "Куратор района ещё не добавил споты. Загляни чуть позже."}
+      </p>
+      {isCurator ? (
+        <Button asChild variant="light" className="self-start">
+          <Link href="/curator">Добавить спот</Link>
         </Button>
-      </section>
-
-      <section aria-labelledby="nearest-plan-empty" className="flex flex-col gap-3">
-        <h2 id="nearest-plan-empty" className="text-heading">
-          Ближайший план:
-        </h2>
-        <p className="rounded-card border border-dashed border-ink p-4 text-caption text-secondary">
-          Пока нет планов — Хоуми предложит первый
-        </p>
-      </section>
-
-      <section aria-labelledby="on-the-way-empty" className="flex flex-col gap-3">
-        <div>
-          <h2 id="on-the-way-empty" className="text-heading">
-            Вам по пути:
-          </h2>
-          <p className="text-caption text-tertiary">
-            появятся после первого спота
-          </p>
-        </div>
-      </section>
-    </>
-  );
-}
-
-function HomeLoading() {
-  return (
-    <>
-      <LoadingAnnouncement label="Загружаем район…" />
-      <div className="flex items-center gap-3">
-        <Skeleton className="size-12 rounded-full" />
-        <div className="flex flex-1 flex-col items-center gap-2">
-          <Skeleton className="h-5 w-32" />
-          <Skeleton className="h-3 w-24" />
-        </div>
-        <Skeleton className="size-10 rounded-full" />
-      </div>
-      <Skeleton className="h-6 w-3/4" />
-      <Skeleton className="h-80 rounded-container" />
-      <Skeleton className="h-5 w-32" />
-      <Skeleton className="h-16" />
-      <div className="flex gap-3">
-        {[0, 1, 2, 3].map((index) => (
-          <Skeleton key={index} className="size-14 rounded-full" />
-        ))}
-      </div>
-    </>
+      ) : null}
+    </section>
   );
 }

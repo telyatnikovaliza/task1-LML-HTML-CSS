@@ -74,3 +74,24 @@ export function relativeDayLabel(dateIso: string, todayIso: string): string | un
   if (diff === 1) return "завтра";
   return undefined;
 }
+
+// Сегодняшняя дата района в виде YYYY-MM-DD.
+export function todayIso(now: Date = new Date()): string {
+  return planDateIso(now.toISOString());
+}
+
+// Время плана для поля формы: «18:30» по времени района.
+export function planTime(iso: string): string {
+  return formatPlanDay(iso).time;
+}
+
+// Ближайшие дни для выбора в форме плана: сегодня и ещё шесть.
+export function nextDays(fromIso: string, count = 7): { iso: string; label: string }[] {
+  const start = Date.parse(`${fromIso}T00:00:00Z`);
+  return Array.from({ length: count }, (_, index) => {
+    const iso = new Date(start + index * DAY_MS).toISOString().slice(0, 10);
+    const weekday = WEEKDAYS[new Date(start + index * DAY_MS).getUTCDay()];
+    const rel = relativeDayLabel(iso, fromIso);
+    return { iso, label: `${rel ?? weekday}, ${formatLongDate(iso)}` };
+  });
+}
