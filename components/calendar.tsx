@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AlarmIcon, CheckCircleIcon } from "@/components/icons";
 import { MoodSurface, useMood } from "@/components/mood";
 import { Button } from "@/components/ui/button";
-import { relativeDayLabel, type WeekDay } from "@/lib/format";
+import { formatLongDate, relativeDayLabel, type WeekDay } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export interface WeekStripProps {
@@ -23,15 +23,70 @@ export interface WeekStripProps {
 // Точка видна, если в этот день есть план. Подпись «вчера / сегодня / завтра»
 // видна только у выбранной даты. Выбранная дата — в градиенте настроения,
 // по умолчанию выбрано сегодня.
+// Неделя всегда пн–вс и не съезжает; если дней больше семи, соседние недели
+// листаются свайпом назад и вперёд (scroll-snap), и полоска сама открывает неделю
+// выбранного дня.
 export function WeekStrip({ days, planDays, selected: selectedProp, onSelect, minIso }: WeekStripProps) {
-  const { mood, moodClass } = useMood();
   const todayIso = days.find((day) => day.isToday)?.iso ?? days[0]?.iso ?? "";
   const [selectedOwn, setSelectedOwn] = useState(todayIso);
   const selected = selectedProp ?? selectedOwn;
   const setSelected = onSelect ?? setSelectedOwn;
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const firstScroll = useRef(true);
 
+  const weeks: WeekDay[][] = [];
+  for (let index = 0; index < days.length; index += 7) weeks.push(days.slice(index, index + 7));
+  const selectedWeek = Math.max(0, weeks.findIndex((week) => week.some((day) => day.iso === selected)));
+
+  // Неделя выбранного дня — в кадре (например, в воскресенье вечером новый план
+  // сразу открывает следующую неделю).
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    const page = scroller?.children[selectedWeek] as HTMLElement | undefined;
+    if (scroller && page) {
+      scroller.scrollTo({ left: page.offsetLeft, behavior: firstScroll.current ? "auto" : "smooth" });
+    }
+    firstScroll.current = false;
+  }, [selectedWeek]);
+
+  if (weeks.length <= 1) {
+    return <WeekRow days={days} label="Эта неделя" {...{ planDays, selected, setSelected, minIso, todayIso }} />;
+  }
   return (
-    <ol aria-label="Эта неделя" className="flex gap-1">
+    <div
+      ref={scrollerRef}
+      role="group"
+      aria-label="Календарь недель"
+      className="no-scrollbar relative flex snap-x snap-mandatory gap-4 overflow-x-auto"
+    >
+      {weeks.map((week) => (
+        <WeekRow
+          key={week[0].iso}
+          days={week}
+          label={week.some((day) => day.isToday) ? "Эта неделя" : `Неделя с ${formatLongDate(week[0].iso)}`}
+          className="w-full shrink-0 snap-start"
+          {...{ planDays, selected, setSelected, minIso, todayIso }}
+        />
+      ))}
+    </div>
+  );
+}
+
+interface WeekRowProps {
+  days: WeekDay[];
+  label: string;
+  planDays: string[];
+  selected: string;
+  setSelected: (iso: string) => void;
+  minIso?: string;
+  todayIso: string;
+  className?: string;
+}
+
+function WeekRow({ days, label: rowLabel, planDays, selected, setSelected, minIso, todayIso, className }: WeekRowProps) {
+  const { mood, moodClass } = useMood();
+  return (
+    <ol aria-label={rowLabel} className={cn("flex gap-1", className)}>
       {days.map((day) => {
         const hasPlan = planDays.includes(day.iso);
         const isSelected = day.iso === selected;

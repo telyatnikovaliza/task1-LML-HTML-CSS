@@ -1,6 +1,6 @@
 // Правила нового плана — те же, что проверяет база (validate_plan), чтобы экран
 // заранее объяснял, почему день недоступен, а не ждал ошибки от сервера.
-import { formatPlanDay, planDateIso, weekOf, type WeekDay } from "@/lib/format";
+import { calendarWeeks, formatPlanDay, planDateIso, type WeekDay } from "@/lib/format";
 import { wheelTimes } from "@/lib/plan-times";
 import type { Plan } from "@/lib/types";
 
@@ -16,9 +16,11 @@ const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1
 
 export const isActivePlan = (plan: Plan) => plan.status === "planned" || plan.status === "moved";
 
-// Дни, из которых выбирают день нового плана.
+// Дни полоски нового плана: эта неделя пн–вс и соседние (свайпом назад и вперёд);
+// прошедшие дни неактивны. Раньше была только эта неделя — в воскресенье вечером
+// не оставалось ни одного дня (BUG-1).
 export function composerDays(today: string): WeekDay[] {
-  return weekOf(today);
+  return calendarWeeks(today);
 }
 
 // Почему в этот день нельзя запланировать спот, или null, если можно.

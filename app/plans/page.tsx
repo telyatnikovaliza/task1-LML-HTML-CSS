@@ -6,7 +6,7 @@ import { EmptyRow, FreeRow } from "@/components/day-rows";
 import { ErrorMessage } from "@/components/screen-states";
 import { listMyPlans, requireSession } from "@/lib/data";
 import { friendlyDbError } from "@/lib/errors";
-import { formatLongDate, formatPlanDay, planDateIso, todayIso, weekOf } from "@/lib/format";
+import { calendarWeeks, formatLongDate, formatPlanDay, planDateIso, todayIso, weekOf } from "@/lib/format";
 import { freeWindows, type FreeWindow } from "@/lib/plan-times";
 import { PLAN_STATUS_LABEL, type Plan } from "@/lib/types";
 
@@ -36,8 +36,11 @@ export default async function PlansPage() {
   const week = weekOf(today);
   const weekStart = week[0].iso;
   const weekEnd = week[6].iso;
-  const result = await listMyPlans(supabase, weekStart);
-  const plans = result.data ?? [];
+  // Полоска листается на четыре недели назад и вперёд: точки нужны и там.
+  const stripDays = calendarWeeks(today);
+  const result = await listMyPlans(supabase, stripDays[0].iso);
+  const allPlans = result.data ?? [];
+  const plans = allPlans.filter((plan) => planDateIso(plan.startsAt) >= weekStart);
   const weekPlans = plans.filter((plan) => planDateIso(plan.startsAt) <= weekEnd);
   const todayPlans = plans.filter((plan) => planDateIso(plan.startsAt) === today);
   // «Ещё на неделе» — планы после сегодня, но в пределах этой недели.
@@ -70,8 +73,8 @@ export default async function PlansPage() {
             </Link>
           </header>
           <WeekStrip
-            days={week}
-            planDays={weekPlans.filter(isActive).map((plan) => planDateIso(plan.startsAt))}
+            days={stripDays}
+            planDays={allPlans.filter(isActive).map((plan) => planDateIso(plan.startsAt))}
           />
         </div>
 

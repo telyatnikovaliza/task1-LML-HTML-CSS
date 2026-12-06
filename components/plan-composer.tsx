@@ -9,7 +9,7 @@ import { FreeRow } from "@/components/day-rows";
 import { useMood } from "@/components/mood";
 import { TimeWheel } from "@/components/time-wheel";
 import { INITIAL_FORM_STATE } from "@/lib/form-state";
-import { formatLongDate, formatPlanDay, planDateIso, type WeekDay } from "@/lib/format";
+import { formatLongDate, formatPlanDay, planDateIso, weekOf, type WeekDay } from "@/lib/format";
 import { freeWindows, suggestedTimes, wheelTimes } from "@/lib/plan-times";
 import { blockedReason, firstOpenDay, isActivePlan } from "@/lib/plan-rules";
 import type { Plan } from "@/lib/types";
@@ -56,7 +56,12 @@ export function PlanComposer({ spot, week, today, plans }: PlanComposerProps) {
 
   const blocked = reasonFor(date);
   const dayPlans = activePlans.filter((plan) => planDateIso(plan.startsAt) === date);
-  const otherPlans = activePlans.filter((plan) => planDateIso(plan.startsAt) !== date);
+  // «Ещё на неделе» — планы той недели, в которой выбранный день.
+  const sameWeek = new Set(weekOf(date).map((day) => day.iso));
+  const otherPlans = activePlans.filter((plan) => {
+    const iso = planDateIso(plan.startsAt);
+    return iso !== date && sameWeek.has(iso);
+  });
   const weekday = week.find((day) => day.iso === date)?.weekday ?? "";
   const busy = dayPlans.map((plan) => formatPlanDay(plan.startsAt).time);
   const free = freeWindows(date, time && !blocked ? [...busy, time] : busy)[0];
