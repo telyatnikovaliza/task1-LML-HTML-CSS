@@ -15,3 +15,11 @@
 5. Ревью pull request соседа по чек-листу — после назначения преподавателем.
 Команды: npm run typecheck; npm test; npm run build; npm run test:e2e (локально — с E2E_EMAIL и E2E_PASSWORD в окружении).
 Проверки: CI на странице коммита; превью Vercel в pull request; сценарий AC-1 вручную на проде.
+
+## Фактическая проверка (6 декабря)
+- Тесты: CI зелёный на 7d69053 (unit + e2e под тестовым аккаунтом); тест BUG-1 красный на 7b17add (до фикса) и зелёный после фикса (5e42eb0, pull request #1).
+- Журнал бага: docs/bugs.md, фикс влит через pull request #1 из ветки fix/plan-next-7-days; на превью Vercel первый вариант фикса отклонён автором и доработан.
+- Деплой: https://homey-blond.vercel.app, переменные в Vercel (Production и Preview), миграции применены, превью Vercel в pull request #1.
+- Откат: Instant Rollback на 62e786c, затем git revert (0dc25c1) и Promote — DECISIONS.md, docs/screens/kt4-rollback-deployments.png, kt4-undo-rollback.png.
+- Мониторинг: ошибка HOUMI_PLANS_RENDER на /plans в логах Vercel — docs/screens/kt4-monitoring-logs.png.
+- Ревью pull request соседа — после назначения преподавателем.
