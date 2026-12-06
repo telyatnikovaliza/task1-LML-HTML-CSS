@@ -1,6 +1,6 @@
 // Правила нового плана — те же, что проверяет база (validate_plan), чтобы экран
 // заранее объяснял, почему день недоступен, а не ждал ошибки от сервера.
-import { formatPlanDay, planDateIso, weekOf, type WeekDay } from "@/lib/format";
+import { formatPlanDay, planDateIso, type WeekDay } from "@/lib/format";
 import { wheelTimes } from "@/lib/plan-times";
 import type { Plan } from "@/lib/types";
 
@@ -16,9 +16,18 @@ const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1
 
 export const isActivePlan = (plan: Plan) => plan.status === "planned" || plan.status === "moved";
 
-// Дни, из которых выбирают день нового плана.
+const DAY_MS = 86_400_000;
+const WEEKDAYS = ["вс", "пн", "вт", "ср", "чт", "пт", "сб"];
+
+// Дни, из которых выбирают день нового плана: сегодня и ещё шесть вперёд.
+// Не календарная неделя: в воскресенье вечером иначе не осталось бы ни одного дня (BUG-1).
 export function composerDays(today: string): WeekDay[] {
-  return weekOf(today);
+  const start = Date.parse(`${today}T00:00:00Z`);
+  return Array.from({ length: 7 }, (_, index) => {
+    const current = new Date(start + index * DAY_MS);
+    const iso = current.toISOString().slice(0, 10);
+    return { iso, weekday: WEEKDAYS[current.getUTCDay()], day: current.getUTCDate(), isToday: index === 0 };
+  });
 }
 
 // Почему в этот день нельзя запланировать спот, или null, если можно.
