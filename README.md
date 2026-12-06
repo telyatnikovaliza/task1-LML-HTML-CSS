@@ -1,41 +1,49 @@
-# Стартовый проект · Техническая грамотность
+# Хоуми
 
-Это содержимое GitHub template для индивидуального проекта по силлабусу. Работает без базы и ключей. Здесь намеренно нет готовой фичи, авторизации и LLM: их вы создаёте на занятиях.
+Хоуми помогает девушке, которая переехала одна, найти «свои» места в новом районе и спланировать, когда туда сходить. Подробно о продукте — в PRODUCT.md, правила работы агента — в CLAUDE.md, решения — в DECISIONS.md.
 
-## Первые пять минут
-Node 24 LTS и git. Нажмите Use this template → создайте свой репозиторий. Склонируйте его, перейдите в папку:
+Стек: Next.js 16 (App Router), React 19, TypeScript, Tailwind 4, Supabase (Postgres + Auth + RLS). Node 24 LTS.
 
-```text
-npm ci
-npm run dev
+## Установка и запуск
+```bash
+npm ci                         # установка зависимостей по package-lock.json
+cp .env.example .env.local     # заполнить значениями из Supabase (см. ниже)
+npm run dev                    # http://localhost:3000
 ```
 
-Откройте адрес из терминала (обычно http://localhost:3000). PowerShell: при блокировке npm.ps1 используйте npm.cmd. Для Git откройте второй терминал. Измените заголовок в app/page.tsx и цвет --color-primary в app/globals.css руками.
+База: миграции лежат в `supabase/migrations`, применяются командой `npx supabase db push --remote` (подробнее — supabase/README.md).
+
+## Переменные окружения
+Имена — в `.env.example`, значения хранятся только в `.env.local` (не коммитится) и в настройках Vercel.
+
+| Переменная | Где используется | Откуда взять |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | браузер и сервер | Supabase → Project Settings → Data API |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | браузер и сервер | Supabase → Project Settings → API Keys (`sb_publishable_…`) |
+| `ANTHROPIC_API_KEY` | только сервер, с пары 9 (Хеймиш) | консоль провайдера модели |
+| `ANTHROPIC_MODEL` | только сервер, с пары 9 | имя модели |
+
+Secret key Supabase (`sb_secret_…`, `service_role`) приложению не нужен и никуда не кладётся.
 
 ## Проверки
-```text
-npm run typecheck
-npm test
-npm run build
+```bash
+npm run typecheck              # TypeScript
+npm test                       # unit-тесты (Vitest)
 npx playwright install chromium
-npm run test:e2e
+npm run test:e2e               # e2e (Playwright, свой сервер на порту 3100)
+npm run build                  # production-сборка
 ```
 
-CI запускает эти же проверки на push/PR. E2E поднимает свой сервер на 3100. Smoke-тест — пример инструмента, не закрывает будущий сценарий КТ-4.
+CI (.github/workflows/ci.yml) гоняет эти же проверки на каждый push и PR. Проверка доступа к данным — `scripts/security-check.sh`, результат в docs/security-checks.md.
 
 ## Карта
-- app/page.tsx — старт; app/api/health/route.ts — серверный маршрут для Network.
-- components/course-card.tsx — компонент с props для МЗ-2, не button.tsx.
-- components/ui/button.tsx — локальная адаптация shadcn/ui на Radix с asChild.
-- app/globals.css — токены Tailwind 4 через @theme.
-- PRODUCT.md, CLAUDE.md, DESIGN.md, DECISIONS.md — заполнить под свой продукт.
-- tests/unit и tests/e2e, .github/workflows/ci.yml — работающие примеры проверок.
-- docs и supabase/migrations — заготовки следующей работы.
-
-## Путь по курсу
-Пара 1: запуск и PRODUCT. Пара 2: свои правила, спецификация/план/фича/коммит, git revert и решения. Пары 3–4: экраны и свой UI-kit. Пары 5–6: схема, CRUD, роли, RLS, аудит. Пары 7–8: сценарные тесты, PR, деплой/откат/мониторинг. Пары 9–10: LLM/evals и передача.
-
-Не коммитить реальные .env, ключи и тестовые пароли. .env.example содержит только имена. Публикация репозитория на GitHub не заменяет деплой на Vercel. Баллы и сроки — по выданному силлабусу.
+- `app/` — экраны: главная, `login`, `plans` (список, новый план, подтверждение, редактирование), `spots/[id]`, `curator`.
+- `components/` — UI-компоненты; `components/ui/button.tsx` — кнопка на Radix Slot.
+- `lib/` — доступ к данным (`data.ts`), валидация, ошибки, форматирование; `lib/supabase` — клиент.
+- `app/globals.css` — токены дизайна (`@theme`).
+- `supabase/migrations` — схема, RLS, сид спотов; описание — docs/schema.md, безопасность — docs/security.md.
+- `docs/specs` — спецификации и планы фич.
+- `tests/unit`, `tests/e2e` — тесты.
 
 ## Мой запуск
 - Запускала в GitHub Codespaces (в браузере), без установки на компьютер.
