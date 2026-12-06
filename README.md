@@ -6,12 +6,24 @@
 
 ## Установка и запуск
 ```bash
-npm ci                         # установка зависимостей по package-lock.json
-cp .env.example .env.local     # заполнить значениями из Supabase (см. ниже)
-npm run dev                    # http://localhost:3000
+npm ci                                   # зависимости строго по package-lock.json
+npx playwright install chromium          # браузер для e2e (в Codespaces: --with-deps)
 ```
 
-База: миграции лежат в `supabase/migrations`, применяются командой `npx supabase db push --remote` (подробнее — supabase/README.md).
+База (свой проект Supabase, бесплатный тариф):
+1. Создать проект на supabase.com; в Authentication → Sign In / Providers → Email выключить «Confirm email».
+2. Привязать репозиторий к проекту и применить миграции — схема, RLS и три стартовых спота (`supabase/migrations`, сид — `…_homie_seed_spots.sql`):
+   ```bash
+   npx supabase login
+   npx supabase link --project-ref <ref>   # спросит пароль базы
+   npx supabase db push --remote
+   ```
+3. Тестовые пользователи — два новичка и куратор: Authentication → Users → Add user (Auto Confirm) или вкладка «Создать аккаунт» на /login. Профиль с ролью новичка создаётся сам (триггер handle_new_user); куратору в SQL Editor: `update public.profiles set role = 'curator' where id = '<id>';`
+4. Скопировать `.env.example` в `.env.local` и вписать адрес и publishable key своего проекта (таблица ниже).
+
+```bash
+npm run dev                              # http://localhost:3000
+```
 
 ## Переменные окружения
 Имена — в `.env.example`, значения хранятся только в `.env.local` (не коммитится) и в настройках Vercel.
