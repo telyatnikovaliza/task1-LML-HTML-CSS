@@ -25,7 +25,7 @@ export default async function Home({ searchParams }: StateSearchParams) {
 
   return (
     <>
-      <main className="mx-auto flex min-h-screen max-w-md flex-col gap-6 px-4 pb-32 pt-6">
+      <main className="mx-auto flex min-h-screen max-w-md flex-col gap-8 px-4 pb-32 pt-6">
         <HomeHeader profile={profile} />
         {failed ? (
           <ErrorMessage
