@@ -11,6 +11,7 @@ import { TimeWheel } from "@/components/time-wheel";
 import { INITIAL_FORM_STATE } from "@/lib/form-state";
 import { formatLongDate, formatPlanDay, planDateIso, type WeekDay } from "@/lib/format";
 import { freeWindows, suggestedTimes, wheelTimes } from "@/lib/plan-times";
+import { blockedReason, firstOpenDay, isActivePlan } from "@/lib/plan-rules";
 import type { Plan } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -41,22 +42,11 @@ export function PlanComposer({ spot, week, today, plans }: PlanComposerProps) {
   const { moodClass } = useMood();
   const [state, action] = useActionState(createPlan, INITIAL_FORM_STATE);
 
-  const activePlans = plans.filter((plan) => plan.status === "planned" || plan.status === "moved");
+  const activePlans = plans.filter(isActivePlan);
   // Почему в этот день нельзя запланировать спот — те же правила, что в базе (validate_plan).
-  const blockedReason = (iso: string): string | null => {
-    const onDay = activePlans.filter((plan) => planDateIso(plan.startsAt) === iso);
-    const same = onDay.find((plan) => plan.spotId === spot.id);
-    if (same) {
-      return `${spot.name} уже в планах на этот день — в ${formatPlanDay(same.startsAt).time}. Выбери другой день.`;
-    }
-    if (onDay.length >= 3) return "На этот день уже три плана — Хоуми бережёт силы. Выбери другой день.";
-    if (wheelTimes(spot.opensAt, spot.closesAt, iso).length === 0) {
-      return `В этот день ${lowerFirst(spot.name)} уже закрыт — выбери другой день.`;
-    }
-    return null;
-  };
-  const firstOpenDay = week.find((day) => day.iso >= today && blockedReason(day.iso) === null)?.iso ?? today;
-  const [date, setDate] = useState(state.values?.date ?? firstOpenDay);
+  const reasonFor = (iso: string) => blockedReason(spot, plans, iso);
+  const firstOpen = firstOpenDay(spot, week, today, plans) ?? today;
+  const [date, setDate] = useState(state.values?.date ?? firstOpen);
   const times = useMemo(() => wheelTimes(spot.opensAt, spot.closesAt, date), [spot, date]);
   const chips = suggestedTimes(times);
   const [chosen, setChosen] = useState<string | null>(state.values?.time ?? null);
@@ -64,7 +54,7 @@ export function PlanComposer({ spot, week, today, plans }: PlanComposerProps) {
   const [wheelOpen, setWheelOpen] = useState(false);
   const isCustom = time !== "" && !chips.includes(time);
 
-  const blocked = blockedReason(date);
+  const blocked = reasonFor(date);
   const dayPlans = activePlans.filter((plan) => planDateIso(plan.startsAt) === date);
   const otherPlans = activePlans.filter((plan) => planDateIso(plan.startsAt) !== date);
   const weekday = week.find((day) => day.iso === date)?.weekday ?? "";

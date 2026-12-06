@@ -6,7 +6,8 @@ import { PlanComposer } from "@/components/plan-composer";
 import { ErrorMessage } from "@/components/screen-states";
 import { getSpot, listMyPlans, requireSession } from "@/lib/data";
 import { friendlyDbError } from "@/lib/errors";
-import { formatLongDate, planDateIso, todayIso, weekOf } from "@/lib/format";
+import { formatLongDate, planDateIso, todayIso } from "@/lib/format";
+import { composerDays } from "@/lib/plan-rules";
 
 interface NewPlanPageProps {
   searchParams: Promise<{ spot?: string }>;
@@ -25,7 +26,7 @@ export default async function NewPlanPage({ searchParams }: NewPlanPageProps) {
   if (!spotId) redirect("/");
   const { supabase } = await requireSession();
   const today = todayIso();
-  const week = weekOf(today);
+  const week = composerDays(today);
   const [spot, plans] = await Promise.all([getSpot(supabase, spotId), listMyPlans(supabase, week[0].iso)]);
   if (!spot.error && !spot.data) redirect("/");
 

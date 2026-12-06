@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
-// В CI нет базы и тестовых аккаунтов: проверяем вход, защиту экранов и вёрстку.
-// Сценарий с настоящими аккаунтами (вход → план → календарь) — на КТ-4, ключи в Secrets.
+// Без входа: защита экранов, проверки формы входа и вёрстка.
+// Сценарий под тестовым аккаунтом (спот → план → календарь) — tests/e2e/plan-flow.spec.ts.
 const PROTECTED = ["/", "/plans", "/spots/chitalnya-na-bolshom", "/curator"];
 const WIDTHS = [375, 768, 1280];
 

@@ -34,7 +34,7 @@ npm run test:e2e               # e2e (Playwright, свой сервер на п�
 npm run build                  # production-сборка
 ```
 
-CI (.github/workflows/ci.yml) гоняет эти же проверки на каждый push и PR. Проверка доступа к данным — `scripts/security-check.sh`, результат в docs/security-checks.md.
+CI (.github/workflows/ci.yml) гоняет эти же проверки на каждый push и PR. Для e2e ключевого сценария (`tests/e2e/plan-flow.spec.ts`) в GitHub → Settings → Secrets and variables → Actions заведены `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `E2E_EMAIL`, `E2E_PASSWORD` (тестовый новичок). Локально этот тест пропускается, если `E2E_EMAIL` и `E2E_PASSWORD` не заданы. Acceptance criteria — docs/acceptance.md. Проверка доступа к данным — `scripts/security-check.sh`, результат в docs/security-checks.md.
 
 ## Карта
 - `app/` — экраны: главная, `login`, `plans` (список, новый план, подтверждение, редактирование), `spots/[id]`, `curator`.
@@ -44,6 +44,9 @@ CI (.github/workflows/ci.yml) гоняет эти же проверки на к�
 - `supabase/migrations` — схема, RLS, сид спотов; описание — docs/schema.md, безопасность — docs/security.md.
 - `docs/specs` — спецификации и планы фич.
 - `tests/unit`, `tests/e2e` — тесты.
+
+## Прод
+https://homey-blond.vercel.app — Vercel, автодеплой из main, превью на каждый pull request.
 
 ## Мой запуск
 - Запускала в GitHub Codespaces (в браузере), без установки на компьютер.
