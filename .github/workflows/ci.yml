@@ -1,5 +1,13 @@
 name: checks
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
+# e2e создаёт и удаляет планы одного тестового аккаунта: два прогона одновременно мешают
+# друг другу (правило «один спот — один раз в день»), поэтому прогоны идут по очереди.
+concurrency:
+  group: e2e-test-account
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
