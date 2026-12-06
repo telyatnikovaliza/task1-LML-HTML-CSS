@@ -1,5 +1,7 @@
 # Визуальные правила Хоуми
 
+UI-kit в Figma (доступ на просмотр): https://www.figma.com/design/d3f3iQbSLN21vpLOhfnPCk/%D0%9F%D0%9A%D0%9E-%D0%A2%D0%B5%D0%BB%D1%8F%D1%82%D0%BD%D0%B8%D0%BA%D0%BE%D0%B2%D0%B0?node-id=3666-11315
+
 Источник: Figma «ПКО_Телятникова» — страница «UI-КИТ КАК ЧАСТЬ ДИЗАЙН-СИСТЕМЫ» (раздел «05 Градиенты и эффекты»), макеты «Курсовая_Wireframes» и «Курсовая_Design frames»; пример раскадровки — файл «Интерекшен_ТелятниковаЕлизавета», страница HW2. Все значения объявлены в `app/globals.css` через `@theme`.
 
 ## Токены
@@ -23,6 +25,11 @@
 | `font-sans` | Helvetica | основной текст |
 | `text-display` / `title` / `heading` / `body` / `small` / `caption` / `micro` | 32 / 24 / 20 / 16 / 14 / 12 / 10 px | Display, Title/24, Heading/20, Body/16, Body/14, Caption/12, Caption/10 |
 | `text-trim` | обрезка строки по заглавным | text-box-trim из Figma: зазор 4 px между строками остаётся 4 px |
+
+Сверка с UI-kit (6 декабря): цвета Color/Black/100 #111111, Color/Gray/50 #F8F8F8, Color/White/100 #FFFFFF, Black/80·50·20 и White/20, акценты Yellow/400 #FBCB4F, Coral/400 #FE8687, Blue/500 #158DC9, Lime/500 #A8C615 и шкала текста Display/32, Title/24, Heading/20, Body/16, Body/14, Caption/12, Caption/10 совпадают с токенами выше. Расхождения:
+- шрифт акцентов: в UI-kit — Galderglynn Titling (Display/32, Display/16), в коде — UNCAGE. Заменён по решению автора 5 декабря (DECISIONS.md): UNCAGE ближе к характеру Хоуми, файл шрифта лежит в проекте; размеры Display те же;
+- Color/Gray/100 #EEEEEE и Color/Black/10 из UI-kit в экранах пока не используются, поэтому токенов для них нет;
+- радиусы 18 и 28 из макетов сведены к шкале 24 / 16 / 12 / 8 / 4 (правило в разделе «Запреты»).
 
 Отступы — шкала Tailwind с шагом 4 px: 4 (micro-gap), 8 (item-gap), 16 (screen-padding, card-padding), 24 (section-gap).
 

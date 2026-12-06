@@ -12,16 +12,24 @@ import { friendlyDbError } from "@/lib/errors";
 import { spotReviews } from "@/lib/mock-data";
 import { type Spot } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { readScreenState, SIMULATED_ERROR } from "@/lib/screen-state";
+import SpotLoading from "@/app/spots/[id]/loading";
 
 interface SpotPageProps {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ state?: string | string[] }>;
 }
 
 // Карточка спота по макету «Карточка спота библиотеки» (Figma 58:2031 / 26:1051).
-export default async function SpotPage({ params }: SpotPageProps) {
+// Состояния для проверки: ?state=loading | empty | error (lib/screen-state.ts).
+// «Пусто» у спота — нет отзывов новичков: сам спот без данных не открывается.
+export default async function SpotPage({ params, searchParams }: SpotPageProps) {
   const { id } = await params;
   const { supabase } = await requireSession();
-  const spot = await getSpot(supabase, id);
+  const state = readScreenState((await searchParams).state);
+  if (state === "loading") return <SpotLoading />;
+  const loaded = await getSpot(supabase, id);
+  const spot = state === "error" ? { data: null, error: SIMULATED_ERROR } : loaded;
 
   if (spot.error) {
     return (
@@ -38,7 +46,7 @@ export default async function SpotPage({ params }: SpotPageProps) {
   if (!spot.data) notFound();
 
   const data = spot.data;
-  const reviews = spotReviews[data.id] ?? [];
+  const reviews = state === "empty" ? [] : (spotReviews[data.id] ?? []);
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col pb-32">
       <SpotHero spot={data} />

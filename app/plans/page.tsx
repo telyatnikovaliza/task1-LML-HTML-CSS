@@ -9,6 +9,8 @@ import { friendlyDbError } from "@/lib/errors";
 import { calendarWeeks, formatLongDate, formatPlanDay, planDateIso, todayIso, weekOf } from "@/lib/format";
 import { freeWindows, type FreeWindow } from "@/lib/plan-times";
 import { PLAN_STATUS_LABEL, type Plan } from "@/lib/types";
+import { readScreenState, SIMULATED_ERROR, type StateSearchParams } from "@/lib/screen-state";
+import PlansLoading from "@/app/plans/loading";
 
 
 const WEEKDAY_TITLES: Record<string, string> = {
@@ -30,15 +32,22 @@ function plansLabel(count: number): string {
 
 const isActive = (plan: Plan) => plan.status === "planned" || plan.status === "moved";
 
-export default async function PlansPage() {
+// Состояния для проверки: ?state=loading | empty | error (lib/screen-state.ts).
+export default async function PlansPage({ searchParams }: StateSearchParams) {
   const { supabase } = await requireSession();
+  const state = readScreenState((await searchParams).state);
+  if (state === "loading") return <PlansLoading />;
   const today = todayIso();
   const week = weekOf(today);
   const weekStart = week[0].iso;
   const weekEnd = week[6].iso;
   // Полоска листается на четыре недели назад и вперёд: точки нужны и там.
   const stripDays = calendarWeeks(today);
-  const result = await listMyPlans(supabase, stripDays[0].iso);
+  const loaded = await listMyPlans(supabase, stripDays[0].iso);
+  const result = {
+    error: state === "error" ? SIMULATED_ERROR : loaded.error,
+    data: state === "empty" ? [] : loaded.data,
+  };
   const allPlans = result.data ?? [];
   const plans = allPlans.filter((plan) => planDateIso(plan.startsAt) >= weekStart);
   const weekPlans = plans.filter((plan) => planDateIso(plan.startsAt) <= weekEnd);

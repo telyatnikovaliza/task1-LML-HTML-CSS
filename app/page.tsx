@@ -10,12 +10,18 @@ import { friendlyDbError } from "@/lib/errors";
 import { todayIso } from "@/lib/format";
 import { circlePlans, district, neighbours } from "@/lib/mock-data";
 import type { Plan, Profile, Spot } from "@/lib/types";
+import { readScreenState, SIMULATED_ERROR, type StateSearchParams } from "@/lib/screen-state";
+import HomeLoading from "@/app/loading";
 
-export default async function Home() {
+// Состояния для проверки: ?state=loading | empty | error (lib/screen-state.ts).
+export default async function Home({ searchParams }: StateSearchParams) {
   const { supabase, profile } = await requireSession();
+  const state = readScreenState((await searchParams).state);
+  if (state === "loading") return <HomeLoading />;
   const today = todayIso();
   const [spots, plans] = await Promise.all([listSpots(supabase), listMyPlans(supabase, today)]);
-  const failed = spots.error ?? plans.error;
+  const failed = state === "error" ? SIMULATED_ERROR : (spots.error ?? plans.error);
+  const spotList = state === "empty" ? [] : spots.data;
 
   return (
     <>
@@ -27,8 +33,8 @@ export default async function Home() {
             text={friendlyDbError(failed).hint}
             retryHref="/"
           />
-        ) : spots.data && spots.data.length > 0 ? (
-          <HomeSuccess spots={spots.data} plans={plans.data ?? []} today={today} />
+        ) : spotList && spotList.length > 0 ? (
+          <HomeSuccess spots={spotList} plans={plans.data ?? []} today={today} />
         ) : (
           <HomeEmpty isCurator={profile.role === "curator"} />
         )}

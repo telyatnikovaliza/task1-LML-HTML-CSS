@@ -36,6 +36,33 @@ npm run build                  # production-сборка
 
 CI (.github/workflows/ci.yml) гоняет эти же проверки на каждый push и PR. Для e2e ключевого сценария (`tests/e2e/plan-flow.spec.ts`) в GitHub → Settings → Secrets and variables → Actions заведены `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `E2E_EMAIL`, `E2E_PASSWORD` (тестовый новичок). Локально этот тест пропускается, если `E2E_EMAIL` и `E2E_PASSWORD` не заданы. Acceptance criteria — docs/acceptance.md. Проверка доступа к данным — `scripts/security-check.sh`, результат в docs/security-checks.md.
 
+## Состояния экранов
+Каждое состояние открывается по адресу (нужен вход; тестовые аккаунты — у преподавателя). Скриншоты — в `docs/screens/`, имя `<экран>-<состояние>-<ширина>.png`: на 375 px все состояния, на 768 и 1440 px — все состояния главной и успех остальных экранов.
+
+| Экран | Состояние | Адрес | Скриншоты |
+|---|---|---|---|
+| Главная | успех | `/` | `home-success-375/768/1440.png` |
+| Главная | загрузка | `/?state=loading` | `home-loading-375/768/1440.png` |
+| Главная | пусто — «Рядом пока тихо», подсказка «Загляни чуть позже», куратору — кнопка «Добавить спот» | `/?state=empty` | `home-empty-375/768/1440.png` |
+| Главная | ошибка — «Повторить» | `/?state=error` | `home-error-375/768/1440.png` |
+| Календарь | успех | `/plans` | `plans-success-375/768/1440.png` |
+| Календарь | загрузка | `/plans?state=loading` | `plans-loading-375.png` |
+| Календарь | пусто — неделя свободна, кнопка «Подобрать спот» | `/plans?state=empty` | `plans-empty-375.png` |
+| Календарь | ошибка — «Повторить» | `/plans?state=error` | `plans-error-375.png` |
+| Карточка спота | успех | `/spots/chitalnya-na-bolshom` | `spot-success-375/768/1440.png` |
+| Карточка спота | загрузка | `/spots/chitalnya-na-bolshom?state=loading` | `spot-loading-375.png` |
+| Карточка спота | пусто — отзывов пока нет, подсказка «после похода Хоуми спросит» | `/spots/chitalnya-na-bolshom?state=empty` | `spot-empty-375.png` |
+| Карточка спота | ошибка — «Повторить» | `/spots/chitalnya-na-bolshom?state=error` | `spot-error-375.png` |
+
+Формы (вход, новый план, перенос плана) появились в КТ-3, их состояния не включаются параметром по смыслу: ошибка показывается после ответа сервера на настоящую отправку (например, вход с неверным паролем или тот же спот второй раз в день), успех — переход на следующий экран («Готово, ты идёшь…» после нового плана, главная после входа).
+
+Скриншоты пересобираются командой (браузер для Playwright ставится один раз):
+```bash
+npx playwright install chromium
+read -p "Почта: " E2E_EMAIL; read -s -p "Пароль: " E2E_PASSWORD; echo
+E2E_EMAIL=$E2E_EMAIL E2E_PASSWORD=$E2E_PASSWORD npx playwright test --config playwright.screens.config.ts
+```
+
 ## Карта
 - `app/` — экраны: главная, `login`, `plans` (список, новый план, подтверждение, редактирование), `spots/[id]`, `curator`.
 - `components/` — UI-компоненты; `components/ui/button.tsx` — кнопка на Radix Slot.
