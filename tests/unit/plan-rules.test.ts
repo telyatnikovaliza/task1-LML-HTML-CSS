@@ -53,4 +53,19 @@ describe("новый план: когда день недоступен", () => 
       "2026-12-08",
     );
   });
+
+  // BUG-1 (docs/bugs.md): день нового плана выбирался только из календарной недели,
+  // поэтому в воскресенье вечером запланировать было нечего.
+  it("BUG-1: в воскресенье вечером, когда спот уже закрыт, можно выбрать понедельник", () => {
+    const sundayLate = new Date("2026-12-06T20:50:00+03:00");
+    const days = composerDays("2026-12-06");
+    expect(firstOpenDay(READING_ROOM, days, "2026-12-06", [], sundayLate)).toBe("2026-12-07");
+  });
+
+  it("BUG-1: для нового плана всегда есть семь дней, начиная с сегодня", () => {
+    const days = composerDays("2026-12-06");
+    expect(days).toHaveLength(7);
+    expect(days[0]).toMatchObject({ iso: "2026-12-06", isToday: true });
+    expect(days[6].iso).toBe("2026-12-12");
+  });
 });
