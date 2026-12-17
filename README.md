@@ -6,6 +6,7 @@
 
 ## Установка и запуск
 ```bash
+git clone https://github.com/telyatnikovaliza/task1-LML-HTML-CSS.git houmi && cd houmi
 npm ci                                   # зависимости строго по package-lock.json
 npx playwright install chromium          # браузер для e2e (в Codespaces: --with-deps)
 ```
@@ -19,7 +20,7 @@ npx playwright install chromium          # браузер для e2e (в Codespa
    npx supabase db push --remote
    ```
 3. Тестовые пользователи — два новичка и куратор: Authentication → Users → Add user (Auto Confirm) или вкладка «Создать аккаунт» на /login. Профиль с ролью новичка создаётся сам (триггер handle_new_user); куратору в SQL Editor: `update public.profiles set role = 'curator' where id = '<id>';`
-4. Скопировать `.env.example` в `.env.local` и вписать адрес и publishable key своего проекта (таблица ниже).
+4. Скопировать `.env.example` в `.env.local` (`cp .env.example .env.local`) и вписать адрес и publishable key своего проекта (таблица ниже). Для чата Хоуми — ещё `GIGACHAT_AUTH_KEY`; без него работает всё, кроме чата.
 
 ```bash
 npm run dev                              # http://localhost:3000
