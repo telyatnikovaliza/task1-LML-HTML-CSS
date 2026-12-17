@@ -12,7 +12,8 @@ import { DEFAULT_MOOD, MOODS, useMood } from "@/components/mood";
 import { cn } from "@/lib/utils";
 
 export interface BottomNavProps {
-  active: "home" | "plans";
+  // «chat» — экран чата с Хоуми: горит центральная кнопка (макеты «Хоуми – …»).
+  active: "home" | "plans" | "chat";
 }
 
 const itemClass =
@@ -128,13 +129,13 @@ export function BottomNav({ active }: BottomNavProps) {
                   );
                 })}
               </fieldset>
-              <button
-                type="button"
-                aria-disabled="true"
+              <Link
+                href="/ask"
+                onClick={() => setOpen(false)}
                 className="flex h-14 w-full items-center justify-center rounded-control border border-line bg-canvas text-ink"
               >
                 <span className="text-trim text-small">Открыть чат с Хоуми</span>
-              </button>
+              </Link>
             </div>
           </section>
         </div>
@@ -170,11 +171,12 @@ export function BottomNav({ active }: BottomNavProps) {
             type="button"
             aria-label={`Настроение: ${current.title}. Выбрать`}
             aria-expanded={open}
+            aria-current={active === "chat" ? "page" : undefined}
             data-mood={mood}
             onClick={() => setOpen((value) => !value)}
             className={cn(
               "size-14 shrink-0 overflow-hidden rounded-full border-[3px] bg-canvas transition-colors",
-              open ? "border-ink" : "border-surface",
+              open || active === "chat" ? "border-ink" : "border-surface",
             )}
           >
             <span
@@ -183,7 +185,7 @@ export function BottomNav({ active }: BottomNavProps) {
               className={cn(
                 "block size-full rounded-full transition-opacity",
                 moodClass,
-                open ? "opacity-100" : "opacity-30",
+                open || active === "chat" ? "opacity-100" : "opacity-30",
               )}
             />
           </button>

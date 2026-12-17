@@ -1,6 +1,6 @@
 # Хоуми
 
-Хоуми помогает девушке, которая переехала одна, найти «свои» места в новом районе и спланировать, когда туда сходить. Подробно о продукте — в PRODUCT.md, правила работы агента — в CLAUDE.md, решения — в DECISIONS.md.
+Хоуми помогает молодым людям, которые переехали одни, найти «свои» места в новом районе и спланировать, когда туда сходить. Подробно о продукте — в PRODUCT.md, правила работы агента — в CLAUDE.md, решения — в DECISIONS.md.
 
 Стек: Next.js 16 (App Router), React 19, TypeScript, Tailwind 4, Supabase (Postgres + Auth + RLS). Node 24 LTS.
 
@@ -32,8 +32,8 @@ npm run dev                              # http://localhost:3000
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | браузер и сервер | Supabase → Project Settings → Data API |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | браузер и сервер | Supabase → Project Settings → API Keys (`sb_publishable_…`) |
-| `ANTHROPIC_API_KEY` | только сервер, с пары 9 (Хеймиш) | консоль провайдера модели |
-| `ANTHROPIC_MODEL` | только сервер, с пары 9 | имя модели |
+| `GIGACHAT_AUTH_KEY` | только сервер — «Спроси Хоуми» (`lib/gigachat.ts`) | developers.sber.ru → проект GigaChat API (физлицо, `GIGACHAT_API_PERS`) → Настройки API → «Получить ключ»; в Vercel — тип Secret |
+| `GIGACHAT_MODEL` | только сервер, необязательно | имя модели, по умолчанию `GigaChat-2-Pro` |
 
 Secret key Supabase (`sb_secret_…`, `service_role`) приложению не нужен и никуда не кладётся.
 
@@ -44,6 +44,12 @@ npm test                       # unit-тесты (Vitest)
 npx playwright install chromium
 npm run test:e2e               # e2e (Playwright, свой сервер на порту 3100)
 npm run build                  # production-сборка
+```
+
+Тест-набор LLM-функции «Спроси Хоуми» — на настоящей модели, вне CI (нужны `GIGACHAT_AUTH_KEY` в `.env.local` и тестовый новичок). Каждый из 10 запросов идёт дважды (прогон и повтор), результаты дописываются в `docs/llm-evals.md`:
+```bash
+read -p "Почта: " E2E_EMAIL; read -s -p "Пароль: " E2E_PASSWORD; echo
+E2E_EMAIL=$E2E_EMAIL E2E_PASSWORD=$E2E_PASSWORD npm run evals
 ```
 
 CI (.github/workflows/ci.yml) гоняет эти же проверки на каждый push и PR. Для e2e ключевого сценария (`tests/e2e/plan-flow.spec.ts`) в GitHub → Settings → Secrets and variables → Actions заведены `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `E2E_EMAIL`, `E2E_PASSWORD` (тестовый новичок). Локально этот тест пропускается, если `E2E_EMAIL` и `E2E_PASSWORD` не заданы. Acceptance criteria — docs/acceptance.md. Проверка доступа к данным — `scripts/security-check.sh`, результат в docs/security-checks.md.
@@ -65,6 +71,17 @@ CI (.github/workflows/ci.yml) гоняет эти же проверки на к�
 | Карточка спота | загрузка | `/spots/chitalnya-na-bolshom?state=loading` | `spot-loading-375.png` |
 | Карточка спота | пусто — отзывов пока нет, подсказка «после похода Хоуми спросит» | `/spots/chitalnya-na-bolshom?state=empty` | `spot-empty-375.png` |
 | Карточка спота | ошибка — «Повторить» | `/spots/chitalnya-na-bolshom?state=error` | `spot-error-375.png` |
+
+**Чат «Хоуми — Поговорить» (LLM-функция, `/ask`).** Открывается так: центральная кнопка меню (настроение) → «Открыть чат с Хоуми». Состояния ответа модели открываются параметром `llm`, без запроса к модели:
+
+| Экран | Состояние | Адрес |
+|---|---|---|
+| Чат Хоуми | начало — приветствие, чипсы «Ответь одним словом» и «Или спроси» | `/ask` |
+| Чат Хоуми | ответ — пузырь Хоуми, карусель до трёх спотов с «почему», «другие варианты»; не по теме — вежливый отказ без спотов | `/ask`, отправить запрос |
+| Чат Хоуми | ожидание — «Смотрю споты рядом…» и серые карточки | `/ask?llm=loading` |
+| Чат Хоуми | ошибка — «Хоуми не ответил», «Повторить» | `/ask?llm=error` |
+| Чат Хоуми | таймаут — «Хоуми думает слишком долго» (сервер ждёт модель 20 с) | `/ask?llm=timeout` |
+| Чат Хоуми | пустой запрос — подсказка над полем, в модель не уходит | `/ask`, отправить без текста и чипсов |
 
 Формы (вход, новый план, перенос плана) появились в КТ-3, их состояния не включаются параметром по смыслу: ошибка показывается после ответа сервера на настоящую отправку (например, вход с неверным паролем или тот же спот второй раз в день), успех — переход на следующий экран («Готово, ты идёшь…» после нового плана, главная после входа).
 
