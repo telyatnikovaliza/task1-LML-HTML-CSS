@@ -62,7 +62,7 @@ describe("новый план: когда день недоступен", () => 
     expect(firstOpenDay(READING_ROOM, days, "2026-12-06", [], sundayLate)).toBe("2026-12-07");
   });
 
-  it("BUG-1: недели листаются назад и вперёд — каждая пн–вс, эта неделя не съезжает", () => {
+  it("BUG-1: календарь содержит девять недель пн–вс — четыре назад, эту и четыре вперёд", () => {
     const days = composerDays("2026-12-06");
     expect(days).toHaveLength(9 * 7);
     expect(days[0]).toMatchObject({ iso: "2026-11-02", weekday: "пн" });

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { AlarmIcon, CheckCircleIcon } from "@/components/icons";
+import { AlarmIcon, ArrowLeftIcon, CheckCircleIcon } from "@/components/icons";
 import { MoodSurface, useMood } from "@/components/mood";
 import { Button } from "@/components/ui/button";
 import { formatLongDate, relativeDayLabel, type WeekDay } from "@/lib/format";
@@ -52,7 +52,24 @@ export function WeekStrip({ days, planDays, selected: selectedProp, onSelect, mi
   if (weeks.length <= 1) {
     return <WeekRow days={days} label="Эта неделя" {...{ planDays, selected, setSelected, minIso, todayIso }} />;
   }
+  // Стрелки недель — только на широких экранах, где листают мышью (ревью PR #1);
+  // на телефоне недели листаются свайпом, как в макете.
+  const go = (step: -1 | 1) => {
+    const scroller = scrollerRef.current;
+    if (scroller) scroller.scrollBy({ left: step * scroller.clientWidth, behavior: "smooth" });
+  };
+  const arrowClass =
+    "flex size-10 items-center justify-center rounded-control bg-surface text-ink hover:bg-muted";
   return (
+    <div className="flex flex-col gap-2">
+      <div className="hidden justify-between md:flex">
+        <button type="button" onClick={() => go(-1)} aria-label="Предыдущая неделя" className={arrowClass}>
+          <ArrowLeftIcon className="size-5" />
+        </button>
+        <button type="button" onClick={() => go(1)} aria-label="Следующая неделя" className={arrowClass}>
+          <ArrowLeftIcon className="size-5 rotate-180" />
+        </button>
+      </div>
     <div
       ref={scrollerRef}
       role="group"
@@ -68,6 +85,7 @@ export function WeekStrip({ days, planDays, selected: selectedProp, onSelect, mi
           {...{ planDays, selected, setSelected, minIso, todayIso }}
         />
       ))}
+    </div>
     </div>
   );
 }
